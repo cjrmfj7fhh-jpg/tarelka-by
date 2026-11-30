@@ -11744,6 +11744,8 @@
       const menuContainer = document.getElementById('resultMenu');
       const shoppingContainer = document.getElementById('resultShopping');
       const selectedDishes = [];
+      // Reuse a compatible shared lunch-main selection within a configured cooking block.
+      const mainCookingBlocks = new Map();
       const dailyTargets = state.persons.map(person => ({
         id: person.id,
         target: getPersonDailyCalorieTarget(person)
@@ -11821,7 +11823,14 @@
                 const soup = soupPlan && !displayedSoupDays.has(dayIndex) ? soupPlan : null;
                 const mains = prioritizeFamilyCompositions(rankDishesForFamily(getMealCandidates(lunchPool, 'lunch')).filter(dish => !dish.familyComposition || Boolean(buildFamilyComposition(dish, lunchPeople))));
                 const target = lunchPeople.reduce((sum, person) => sum + (getMealCalorieBudget(person, 'lunch', 'main', Boolean(soup)) || 0), 0) / lunchPeople.length;
-                const main = pickVariedDish(mains, 'main', dayIndex, lunchPeople.map(person => person.id), target);
+                const batchDays = Math.max(1, Math.min(3, Number(state.planning.mainBatch) || 1));
+                const batchStartDay = Math.floor(dayIndex / batchDays) * batchDays;
+                const batchKey = 'lunch-main|' + lunchPeople.map(person => person.id).sort().join(',') + '|' + batchStartDay + '|' + batchDays;
+                const reusableMain = batchDays > 1 && dayIndex > batchStartDay ? mainCookingBlocks.get(batchKey) : null;
+                const main = reusableMain && mains.some(candidate => candidate.id === reusableMain.id)
+                  ? reusableMain
+                  : pickVariedDish(mains, 'main', dayIndex, lunchPeople.map(person => person.id), target);
+                if (main && batchDays > 1 && !reusableMain) mainCookingBlocks.set(batchKey, main);
                 if (main) {
                   const components = getFamilyCompositionComponents(main, lunchPeople, 1, 'lunch', 'main', Boolean(soup));
                   if (components) components.forEach(component => {
