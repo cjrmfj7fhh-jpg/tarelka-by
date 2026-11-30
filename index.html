@@ -10526,12 +10526,42 @@
           }
         });
       });
-      return {
+      const adaptedDish = {
         ...dish,
         ingredients,
         allergenAdaptations: assessment.adaptations,
         allergenAdaptationWarning: 'Это предварительная адаптация, а не подтверждение безопасности. Проверьте полный состав всех продуктов, маркировку «может содержать» и риск перекрёстного контакта.'
       };
+      if (!validateAdaptedDishForPerson(adaptedDish, person)) return null;
+      return adaptedDish;
+    }
+
+    // Проверяет весь временно изменённый рецепт, а не только компонент замены.
+    // Это дополнительный допуск к адаптации, не гарантия отсутствия аллергенов/следов.
+    function validateAdaptedDishForPerson(dish, person) {
+      const names = Array.isArray(dish?.ingredients)
+        ? dish.ingredients.map(item => Array.isArray(item) ? item[0] : item).filter(Boolean)
+        : [];
+      if (!names.length) return false;
+      for (const allergy of person?.allergies || []) {
+        const blocked = allergyBlockedIngredients[allergy];
+        if (!Array.isArray(blocked) || !blocked.length) return false;
+        if (names.some(name => blocked.some(item => ingredientMatchesPreference(name, item)))) return false;
+        if (getLinkedProductRestrictionConflict(dish, allergy, 'allergy')) return false;
+      }
+      for (const intolerance of person?.intolerances || []) {
+        const blocked = intoleranceBlockedIngredients[intolerance];
+        if (!Array.isArray(blocked) || !blocked.length) return false;
+        if (names.some(name => blocked.some(item => ingredientMatchesPreference(name, item)))) return false;
+        if (getLinkedProductRestrictionConflict(dish, intolerance, 'intolerance')) return false;
+      }
+      if (dishContainsDislikedIngredient(dish, person)) return false;
+      const tags = dish.tags || [];
+      if (person?.dietType === 'vegan' && !tags.includes('vegan')) return false;
+      if (person?.dietType === 'vegetarian' && !tags.includes('vegetarian') && !tags.includes('vegan')) return false;
+      if (person?.dietType === 'fish' && !['fish', 'seafood', 'vegetarian', 'vegan'].some(tag => tags.includes(tag))) return false;
+      if (!isDishCompatibleWithKitchen(dish)) return false;
+      return true;
     }
 
     function formatDishAllergenAdaptationNote(dish) {
