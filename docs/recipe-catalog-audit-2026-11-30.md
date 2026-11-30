@@ -23,3 +23,9 @@ This scan is not grounds to mark recipes verified. Each recipe needs a supported
 
 ## Status
 No recipes were promoted to verified based solely on this scan. This file records observed gaps and a conservative audit policy.
+
+
+## Update — preliminary allergen candidate fields
+- Added explicit preliminary `allergenCandidates` arrays to the ten records that lacked the field.
+- Candidates inferred only from obvious ingredients (e.g. fish, crustaceans, cereal gluten); empty arrays in simple dishes mean no obvious candidates in listed ingredients, not allergen-free certification.
+- Added review caveat to affected notes: composite product labels and cross-contact remain to be checked.
