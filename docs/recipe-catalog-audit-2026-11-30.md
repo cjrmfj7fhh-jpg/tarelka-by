@@ -38,3 +38,9 @@ No recipes were promoted to verified based solely on this scan. This file record
 - **ID 17 — Пшённая каша с тыквой:** serving yield and ingredient amounts are null. Comparable recipes support the dish concept, not the exact catalog entry. Keep pending.
 - No records in this batch were promoted to verified; findings are triage notes, not final recipe verification.
 - Search evidence considered: tofu-rice-corn preparations, syrniki recipe, pumpkin millet porridge recipes. Comparable recipes were not used to overwrite catalog entries.
+
+
+## Structural/source issue cluster — IDs 18–26
+- IDs **18–26** (buckwheat with mushrooms, rice milk porridge, oat-banana pancake, cottage-cheese/apple pancakes, avocado toast, cottage-cheese casserole, baked apples, barley porridge) share the same broad RussianFood category URL rather than recipe-specific source pages.
+- Their ingredient quantities and serving yields are null across the inspected records. Most also have empty equipment/method candidate arrays, limiting menu-generator compatibility.
+- These are not recipe confirmations: each record requires a distinct source, quantities, yield, and method/equipment review. No quantities or yields have been invented.
