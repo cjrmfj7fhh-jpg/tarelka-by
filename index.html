@@ -11831,16 +11831,21 @@
                   ? reusableMain
                   : pickVariedDish(mains, 'main', dayIndex, lunchPeople.map(person => person.id), target);
                 if (main && batchDays > 1 && !reusableMain) mainCookingBlocks.set(batchKey, main);
+                const actualBatchLength = Math.min(batchDays, days.length - batchStartDay);
+                const batchDayNumber = dayIndex - batchStartDay + 1;
+                const batchLabel = batchDays > 1 && main
+                  ? ' · готовим на ' + actualBatchLength + ' дня, порция ' + batchDayNumber + '/' + actualBatchLength
+                  : '';
                 if (main) {
                   const components = getFamilyCompositionComponents(main, lunchPeople, 1, 'lunch', 'main', Boolean(soup));
                   if (components) components.forEach(component => {
                     selectedDishes.push(component);
-                    dayHtml += renderLunchDish(component, component.componentType === 'base' ? 'Второе · общая основа' : 'Добавка', component.componentType === 'addOn' ? component.personLabels.join(', ') : '');
+                    dayHtml += renderLunchDish(component, (component.componentType === 'base' ? 'Второе · общая основа' : 'Добавка') + batchLabel, component.componentType === 'addOn' ? component.personLabels.join(', ') : '');
                   });
                   else {
                     const shared = { ...main, portionScale: getHouseholdPortionScale(main, 'lunch', 'main', Boolean(soup), lunchPeople) };
                     selectedDishes.push({ ...shared, plannedServings });
-                    dayHtml += renderLunchDish(shared, 'Второе');
+                    dayHtml += renderLunchDish(shared, 'Второе' + batchLabel);
                   }
                 } else {
                   // Если общее второе не подходит всем (например, из-за аллергии),
