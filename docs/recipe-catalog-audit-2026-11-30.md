@@ -29,3 +29,12 @@ No recipes were promoted to verified based solely on this scan. This file record
 - Added explicit preliminary `allergenCandidates` arrays to the ten records that lacked the field.
 - Candidates inferred only from obvious ingredients (e.g. fish, crustaceans, cereal gluten); empty arrays in simple dishes mean no obvious candidates in listed ingredients, not allergen-free certification.
 - Added review caveat to affected notes: composite product labels and cross-contact remain to be checked.
+
+
+## Targeted source cross-check — initial batch (IDs 5, 12, 16, 17)
+- **ID 5 — Тофу с рисом и кукурузой:** serving yield is null and spices are unquantified. Comparable tofu/rice/corn recipes use materially different ratios and preparations; they cannot be transplanted as confirmation. Keep pending; establish a coherent source-specific recipe and yield.
+- **ID 12 — Фалафель с хумусом:** serving yield is null; listed dried chickpeas (900 g) and onions (800 g) imply a large batch, but recipe structure and quantities need source-level reconciliation before normalization. Do not guess yield.
+- **ID 16 — Сырники с ягодами:** serving yield is null and several ingredients (cottage cheese, egg, flour, berries) have null quantities. External recipes confirm the dish concept but not these exact proportions. Keep pending.
+- **ID 17 — Пшённая каша с тыквой:** serving yield and ingredient amounts are null. Comparable recipes support the dish concept, not the exact catalog entry. Keep pending.
+- No records in this batch were promoted to verified; findings are triage notes, not final recipe verification.
+- Search evidence considered: tofu-rice-corn preparations, syrniki recipe, pumpkin millet porridge recipes. Comparable recipes were not used to overwrite catalog entries.
