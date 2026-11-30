@@ -11650,7 +11650,6 @@
     function createDishVarietyPicker() {
       const usageByPerson = new Map();
       const usedTodayByPerson = new Map();
-      const maxWeeklyUses = 2;
       const minRepeatGapDays = 3;
       const getDishKey = dish => String(dish.varietyGroup || dish.id || dish.name || '');
 
@@ -11673,16 +11672,11 @@
         // на этой неделе или достаточно давно (минимум три дня назад).
         let pool = notUsedToday.filter(dish => personKeys.every(key => {
           const stats = getStats(key, getDishKey(dish));
-          return stats.count < maxWeeklyUses && day - stats.lastDay >= minRepeatGapDays;
+          return day - stats.lastDay >= minRepeatGapDays;
         }));
 
-        // Если строгий интервал оставил пустой выбор, ослабляем только интервал,
-        // но не разрешаем повтор в тот же день и не превышаем лимит за неделю.
-        if (!pool.length) {
-          pool = notUsedToday.filter(dish =>
-            personKeys.every(key => getStats(key, getDishKey(dish)).count < maxWeeklyUses)
-          );
-        }
+        // Если интервал 3 дня не оставил кандидатов, разрешаем повтор раньше,
+        // но исключаем уже использованные сегодня блюда. Жёсткого недельного лимита нет.
         if (!pool.length) return null;
 
         // При равных условиях сохраняется порядок предпочтений из ранжирования.
