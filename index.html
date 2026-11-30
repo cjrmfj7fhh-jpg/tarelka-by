@@ -702,6 +702,8 @@
       <div class="input-group"><label for="weekdayCooking">Сколько активного времени готовы тратить на ужин?</label><select id="weekdayCooking" onchange="updatePlanning('weekdayCooking', this.value)"><option value="20">До 20 минут</option><option value="30" selected>Около 30 минут</option><option value="40">До 40 минут</option><option value="60">До часа, если нужно</option></select></div>
       <div class="input-group"><label for="soupFrequency">Как часто хотите есть суп?</label><select id="soupFrequency" onchange="updatePlanning('soupFrequency', this.value)"><option value="daily">Почти каждый день</option><option value="alternate">Через день</option><option value="2-3" selected>2–3 раза в неделю</option><option value="weekly">Примерно раз в неделю</option><option value="never">Супы не планировать</option></select></div>
       <div class="input-group"><label for="soupBatch">На сколько обедов варить одну кастрюлю?</label><select id="soupBatch" onchange="updatePlanning('soupBatch', this.value)"><option value="1">На один обед</option><option value="2" selected>На два обеда (например, на два дня)</option><option value="3">На три обеда</option><option value="4">На четыре обеда</option></select></div>
+      <div class="input-group"><label for="mainBatch">Основные блюда готовить сразу на несколько дней</label><select id="mainBatch" onchange="updatePlanning('mainBatch', this.value)"><option value="1">Готовить каждый день новое</option><option value="2" selected>Готовить на 2 дня</option><option value="3">Готовить на 3 дня</option></select></div>
+      <p class="hint" style="margin:8px 0 0;">Настройка задаёт предпочтение для будущего планирования заготовок. Распределение основных блюд на несколько дней ещё не подключено к генератору.</p>
       <label class="checkbox-row" style="font-size:13px;color:var(--text);"><input id="weekendPrep" type="checkbox" checked onchange="updatePlanning('weekendPrep', this.checked)" style="width:18px;height:18px;flex-shrink:0;">Готовить часть заготовок в выходные, чтобы разгрузить будни</label>
       <p class="hint" style="margin:12px 0 0;">Важно: это первый шаг настройки режима. Автоматическое распределение кастрюли супа по дням и полноценное сочетание «суп + второе» ещё предстоит реализовать — приложение не будет делать вид, что уже умеет это.</p>
     </div>
@@ -10091,7 +10093,7 @@
 
     let state = {
       step: 1, totalSteps: 10, store: '', adultsCount: 2, meals: [], budget: 200,
-      persons: [], planning: { workLunchMode: 'container', weekdayCooking: '30', soupFrequency: '2-3', soupBatch: '2', weekendPrep: true }, equipment: ['stove'], cookingMethods: [],
+      persons: [], planning: { workLunchMode: 'container', weekdayCooking: '30', soupFrequency: '2-3', soupBatch: '2', mainBatch: '2', weekendPrep: true }, equipment: ['stove'], cookingMethods: [],
       productSelections: {},
       tasteMode: 'love', tastePersonIndex: 0, tastePersonType: 'adult',
       finalForm: { name: '', messenger: 'Telegram', contact: '', agreement: false }
@@ -10274,7 +10276,7 @@
       });
       container.appendChild(dinnerGroup);
       const planning = state.planning || {};
-      ['weekdayCooking','soupFrequency','soupBatch'].forEach(id => {
+      ['weekdayCooking','soupFrequency','soupBatch','mainBatch'].forEach(id => {
         const control = document.getElementById(id);
         if (control && planning[id] !== undefined) control.value = String(planning[id]);
       });
