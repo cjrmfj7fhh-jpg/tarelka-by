@@ -11623,6 +11623,12 @@
         const tagged = (dish.allergens || []).includes(allergen) ||
           (dish.allergenCandidates || []).includes(allergen);
         if (matches.length) {
+          // Даже точечное удаление ингредиента нельзя выдавать как подходящую
+          // адаптацию при непроверенном полном аллергенном составе рецепта.
+          // Иначе неизвестные компоненты/соусы и следы могут остаться незамеченными.
+          if (dish.allergenStatus !== 'verified') {
+            return { status: 'blocked', reason: 'unverified_allergen_adaptation', matchedIngredients: matches, adaptations: [] };
+          }
           const rule = allergenAdaptationRules[dish.id]?.[allergen];
           if (!rule || !matches.every(name =>
             rule.removeIngredients.some(remove => ingredientMatchesPreference(name, remove))
