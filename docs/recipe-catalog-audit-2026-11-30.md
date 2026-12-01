@@ -109,3 +109,27 @@ No recipes were promoted to verified based solely on this scan. This file record
 
 ### Decision
 The next useful step for these entries is to replace generic category links with recipe-specific sources and define one exact recipe variant per dish before entering quantities or recalculating nutrition. Reusing typical values or copying proportions from unrelated versions would create false precision.
+
+
+## Batch review: IDs 71–85 (2026-12-01)
+
+- All 15 entries point to the same generic RussianFood category URL. Ingredient quantities and servings are null, and there are no detailed recipe steps, preparation times or equipment/method candidates. Nutrition values remain generic estimates, not calculations from a fixed recipe.
+- **ID 71 — Рис с овощами и яйцом:** egg candidate added.
+- **ID 72 — Фаршированные перцы с мясом:** no obvious priority-14 allergen in the abbreviated list; exact recipe, sauces and product labels remain unknown.
+- **ID 73 — Голубцы с мясом:** sour cream implies milk; preliminary milk candidate added.
+- **ID 74 — Кабачки, фаршированные курицей:** cheese implies milk; preliminary milk candidate added.
+- **ID 75 — Запеканка картофельная с фаршем:** cheese implies milk; preliminary milk candidate added.
+- **ID 76 — Овощное рагу с фасолью:** no obvious priority-14 allergen in the abbreviated list. Vegan tag cannot be treated as confirmed until recipe and cooking fat are sourced.
+- **ID 77 — Гречка с куриной печенью:** no obvious priority-14 allergen in the abbreviated list.
+- **ID 78 — Куриные бёдра с рисом:** no obvious priority-14 allergen in the abbreviated list.
+- **ID 79 — Лосось с рисом и брокколи:** fish candidate added.
+- **ID 80 — Форель с картофелем в духовке:** fish candidate added.
+- **ID 81 — Креветки с овощами и лапшой:** existing preliminary candidates retained: crustaceans, eggs, soy, gluten cereals. Egg noodles and soy sauce vary by brand; verify labels.
+- **ID 82 — Фрикасе из курицы:** cream implies milk; preliminary milk candidate added.
+- **ID 83 — Курица терияки с рисом:** existing preliminary soy and gluten-cereal candidates retained due to soy sauce; actual wheat content depends on label.
+- **ID 84 — Котлеты из индейки с булгуром:** bulgur (wheat) and egg candidates added.
+- **ID 85 — Перловка с овощами:** barley/gluten-cereal candidate added.
+- All added candidates are preliminary prompts based on the short ingredient lists, not verified allergen declarations or safety determinations. Product-label allergens and cross-contact have not been checked. All 15 recipes remain needs_review; no quantities, yields or steps were invented and no recipe was promoted to verified.
+
+### Decision
+For this batch, the catalogue needs source repair before quantitative verification. A generic category page cannot substantiate exact ingredients, cooking method, serving count or nutrition. Keep estimated nutrition visibly provisional and do not use these records as medically cleared recipes.
