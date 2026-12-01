@@ -200,3 +200,24 @@ The current `allDishes` array contains **126 records**, with IDs 117 and 118 abs
 A status scan across all 126 records found three unsupported `allergenStatus: verified` values: IDs **4**, **102** and **115**. Their source pages support the published ingredient lists, but the project has not completed exact packaged-product label review, precautionary “may contain” checks, cross-contact review, or editorial kitchen verification. Their `allergenStatus` values have therefore been returned to `needs_review`, and the review notes now state the evidence limitation. This does not invalidate the explicit fish/crustacean ingredient flags; it corrects the overclaim that the overall allergen assessment is verified.
 
 The cross-catalog scan found no `recipeStatus: verified` or `ingredientDataStatus: verified` records. After this correction, no recipe or allergen status is marked verified in the current catalog.
+
+
+## Allergy adaptation gate correction (2026-12-01)
+
+Code review found that a recipe with an explicit allergen ingredient and an editor-defined removal rule could be returned as an adapted menu item even while its overall `allergenStatus` was `needs_review`. The adaptation warning correctly said it was not a safety confirmation, but the planner still treated the adapted dish as selectable. This was too permissive for a severe-allergy workflow.
+
+Updated `getDishAllergenAssessment` so an explicit-ingredient substitution is blocked with reason `unverified_allergen_adaptation` unless the recipe's allergen status has been reviewed. This keeps a recipe with unresolved sauces, compound ingredients, packaging or cross-contact unknowns out of the recommended menu even if one obvious ingredient was removed. The original recipe remains unchanged.
+
+**Important consequence:** the current catalog has no verified allergen statuses, so allergy-based automatic substitutions will currently be blocked. This is intentionally conservative and exposes the next required work: complete evidence-backed allergen review and build a separate “needs manual review” presentation rather than silently treating uncertain recipes as suitable.
+
+### Regression scenarios to run in the app
+1. Milk allergy + recipe containing milk, with an existing milk-removal rule but `allergenStatus: needs_review`: must not enter the recommended menu; reason `unverified_allergen_adaptation`.
+2. Milk allergy + reviewed recipe containing milk + explicit approved removal rule: may produce an adapted candidate, with the existing prominent warning and full product-label/cross-contact check.
+3. Milk allergy + recipe containing milk and no rule: blocked.
+4. Nut allergy + nut candidate tag but no explicit nut ingredient: blocked as `unverified_composition`, not silently accepted.
+5. Milk allergy + disliked chicken: chicken must remain excluded independently of allergen processing.
+6. Two adults, one milk-allergic and one not: do not remove dairy from the non-allergic adult's separate portion; shared base must satisfy both or split into explicit individual components.
+7. Allergy + intolerance: both restriction sets must be enforced independently; substitutions must not reintroduce either restriction.
+8. No compatible reviewed recipe: show a clear “no reviewed recipe available” state and do not fabricate a safe meal.
+
+No automated test runner or package manifest is present at the checked paths; these are documented manual regression scenarios, not claimed as executed tests.
