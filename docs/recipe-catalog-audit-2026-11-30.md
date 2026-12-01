@@ -193,3 +193,10 @@ These records contain more specific recipe sources and measured ingredient quant
 
 ### Catalog count correction
 The current `allDishes` array contains **126 records**, with IDs 117 and 118 absent. The working audit scope must therefore be treated as 126 existing records, not 127, until those missing IDs are recovered or their retirement is confirmed. No new record has been invented to fill the gap.
+
+
+## Cross-catalog status consistency correction (2026-12-01)
+
+A status scan across all 126 records found three unsupported `allergenStatus: verified` values: IDs **4**, **102** and **115**. Their source pages support the published ingredient lists, but the project has not completed exact packaged-product label review, precautionary “may contain” checks, cross-contact review, or editorial kitchen verification. Their `allergenStatus` values have therefore been returned to `needs_review`, and the review notes now state the evidence limitation. This does not invalidate the explicit fish/crustacean ingredient flags; it corrects the overclaim that the overall allergen assessment is verified.
+
+The cross-catalog scan found no `recipeStatus: verified` or `ingredientDataStatus: verified` records. After this correction, no recipe or allergen status is marked verified in the current catalog.
