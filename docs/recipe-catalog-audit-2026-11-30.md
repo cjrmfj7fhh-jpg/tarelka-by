@@ -68,3 +68,24 @@ No recipes were promoted to verified based solely on this scan. This file record
 - ID 38: https://calorizator.ru/recipe/52393
 - ID 40: https://vkusvill.ru/media/recipes/chechevichnyy-sup.html
 - ID 39 comparisons demonstrate materially different pea/smoked-meat variants; they are not interchangeable sources.
+
+
+## Batch review: IDs 41–55 (2026-12-01)
+
+### IDs 41–42 and 44, 47–48 — source-backed candidates, not verified
+- ID 41, homemade rassolnik: linked Calorizator recipe supports the listed ingredients and source nutrition (48.2 kcal/100 g; P 1.6/F 0.5/C 9.9). Barley is a gluten source and butter is milk-derived; broth composition depends on its label/recipe. Source notes nutrition does not account for cooking loss/evaporation. Keep estimated and require cooked-yield weighing.
+- ID 42, solyanka with sausages and cooked sausage: source is a specific user-submitted version (not a generic classic solyanka). Butter makes milk a candidate allergen; processed meat products may contain additional declared allergens, so packaging labels matter. The source's ten portions are a division of ingredient mass, not a measured cooked yield.
+- ID 44, mushroom and barley soup: source supports the specific version and 47.7 kcal/100 g. Barley = gluten; butter = milk. Source's 5 portions (~242 g each) are based on listed yield; keep provisional pending cooking/yield check.
+- ID 47, turkey meatball soup: source version contains turkey, egg and butter; candidate allergens eggs and milk already listed. Source is user-submitted; portioning and nutrition remain provisional pending cooked yield.
+- ID 48, minestrone: source version explicitly uses chicken broth and wheat vermicelli. It must not be labelled vegan/vegetarian; wheat pasta is a gluten candidate. Its title and recipe are a specific non-vegetarian variant, not a universal minestrone formula.
+- These sources are recipe-specific but do not amount to independent kitchen validation. No status promoted to verified.
+
+### IDs 43, 45–46, 49–55 — missing source/quantities and allergy candidates
+- IDs 43, 45, 46, 49, 50, 51, 52, 53, 54 and 55 still use the same generic RussianFood category URL; ingredient quantities and serving yields are null. Their current nutrition values are generic estimates and cannot be tied to a confirmed recipe.
+- Obvious ingredient-level allergen candidates were missing from several records. Added preliminary candidates to the catalog (not safety certifications): ID 43 milk (cream); ID 45 fish (cod); ID 46 milk (kefir) and eggs; ID 49 milk; ID 50 milk (cream); ID 53 gluten cereals (wheat flour) and eggs; ID 55 gluten cereals (vermicelli). Existing candidate fields for IDs 41, 42, 44, 47 and 48 were retained.
+- ID 51 (beef, cabbage, potato, carrot), ID 52 (chicken, rice, vegetables), and ID 54 (lentils, carrot, onion) have no obvious priority-14 allergen from the abbreviated ingredient lists, but the final recipe/product labels still need review. Empty candidates must never be interpreted as allergy-safe.
+- IDs 43–55 remain needs_review; no ingredient quantities, yields or steps were invented.
+
+### Source cross-check
+- Calorizator's soup index independently lists the matching source nutrition for homemade rassolnik and mushroom-barley soup; it is an index-level corroboration, not a substitute for the recipe pages: https://calorizator.ru/recipes/category/soups?page=2 and https://calorizator.ru/recipes/category/soups.
+- The indexed recipe listings also show wide variation between named soup variants; do not average nutrition across recipes with different ingredients.
