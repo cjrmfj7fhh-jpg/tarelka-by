@@ -89,3 +89,23 @@ No recipes were promoted to verified based solely on this scan. This file record
 ### Source cross-check
 - Calorizator's soup index independently lists the matching source nutrition for homemade rassolnik and mushroom-barley soup; it is an index-level corroboration, not a substitute for the recipe pages: https://calorizator.ru/recipes/category/soups?page=2 and https://calorizator.ru/recipes/category/soups.
 - The indexed recipe listings also show wide variation between named soup variants; do not average nutrition across recipes with different ingredients.
+
+
+## Batch review: IDs 56–70 (2026-12-01)
+
+- All 15 entries still link to the same generic RussianFood category page, not an individual recipe. Every ingredient amount and serving yield is null; detailed cooking steps, time, equipment and method candidates are absent. Nutrition fields are generic estimates and cannot be recalculated against a fixed recipe.
+- **ID 56 — Драники классические:** potato, egg, wheat flour and sour cream. Preliminary candidates added: eggs, gluten cereals, milk.
+- **ID 57 — Картофельная бабка:** potato, pork, onion and egg. Preliminary egg candidate added.
+- **ID 58 — Колдуны с мясом:** potato, beef mince, onion and egg. Preliminary egg candidate added.
+- **ID 59 — Куриные котлеты с пюре:** chicken mince, potato, milk and butter. Preliminary milk candidate added.
+- **ID 60 — Тефтели в томатном соусе:** beef mince, rice, tomatoes and onion; no obvious priority-14 allergen in the abbreviated ingredient list. Exact recipe and packaged ingredients still need review.
+- **ID 61 — Паста с курицей и сливками:** pasta, chicken, cream and cheese. Preliminary gluten-cereal and milk candidates added.
+- **ID 62 — Паста болоньезе:** pasta, beef mince, tomatoes and onion. Preliminary gluten-cereal candidate added.
+- **ID 63 — Паста с грибами:** pasta, mushrooms, cream and cheese. Preliminary gluten-cereal and milk candidates added.
+- **ID 64 — Рыбные котлеты с рисом:** cod, egg, wheat flour and rice. Preliminary fish, egg and gluten-cereal candidates added.
+- **ID 65 — Минтай, запечённый с овощами:** pollock, carrot, onion and bell pepper. Preliminary fish candidate added.
+- **IDs 66–70** (chicken with potatoes; turkey with vegetables; beef stew; pork with buckwheat; chicken pilaf): no obvious priority-14 allergen in the abbreviated ingredient lists. This is not an allergy clearance; exact sauces, seasonings and product labels remain unknown.
+- The added allergenCandidates are conservative ingredient-based prompts only. They are not verified declarations, and neither product-label allergens nor cross-contact have been checked. All 15 entries remain needs_review; no ingredient amounts, yields or steps were invented and no recipe was promoted to verified.
+
+### Decision
+The next useful step for these entries is to replace generic category links with recipe-specific sources and define one exact recipe variant per dish before entering quantities or recalculating nutrition. Reusing typical values or copying proportions from unrelated versions would create false precision.
