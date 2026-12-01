@@ -133,3 +133,26 @@ The next useful step for these entries is to replace generic category links with
 
 ### Decision
 For this batch, the catalogue needs source repair before quantitative verification. A generic category page cannot substantiate exact ingredients, cooking method, serving count or nutrition. Keep estimated nutrition visibly provisional and do not use these records as medically cleared recipes.
+
+
+## Batch audit: IDs 86–100 (2026-12-01)
+
+**Overall finding:** all 15 records remain `needs_review`. Each points to the same generic RussianFood salad-category URL, not an individual recipe. All ingredient quantities and servings are null; time, detailed steps, equipment and method candidates are absent. Nutrition values are generic estimates rather than calculations from a defined recipe and measured yield. No record is promoted to verified.
+
+- **86 Салат с курицей и овощами:** chicken, tomato, cucumber and salad leaves. No priority-14 allergen is explicit in this abbreviated ingredient list; dressing and packaged-product details remain unknown.
+- **87 Салат с тунцом и яйцом:** preliminary candidates `fish`, `eggs` added from explicit tuna and eggs. Tuna product form and label still need checking.
+- **88 Винегрет:** no priority-14 allergen explicit in listed ingredients. Oil, peas and pickled products need exact-product/label review.
+- **89 Салат из капусты и моркови:** no priority-14 allergen explicit in listed ingredients; dressing and seasoning unspecified.
+- **90 Салат с фасолью и овощами:** no priority-14 allergen explicit in listed ingredients; canned bean ingredients and dressing require label review.
+- **91 Салат с авокадо и огурцом:** no priority-14 allergen explicit in listed ingredients; dressing unspecified.
+- **92 Салат с курицей и ананасом:** preliminary candidates `milk`, `eggs` added because cheese and eggs are listed. Cheese type, dressing and labels are not specified.
+- **93 Салат из свёклы с орехами:** preliminary candidate `tree_nuts` added for explicit walnuts. Do not infer nut-free status for dressing or cross-contact.
+- **94 Салат с креветками и авокадо:** preliminary candidate `crustaceans` added for explicit shrimp.
+- **95 Салат из помидоров с фетой:** preliminary candidate `milk` added for feta.
+- **96 Яблоко с творогом и корицей:** preliminary candidate `milk` added for cottage cheese.
+- **97 Бананово-овсяные маффины:** preliminary candidates `eggs`, `milk`, `gluten_cereals` added for eggs, milk and oats. Oats are not automatically equivalent to wheat; gluten/cross-contact status must be checked against the actual oat product and applicable labeling.
+- **98 Йогурт с ягодами и орехами:** preliminary candidates `milk`, `tree_nuts` added for yogurt and walnuts.
+- **99 Хумус с овощными палочками:** preliminary candidate `sesame` added because tahini is sesame paste in the usual product definition; verify the actual tahini label.
+- **100 Творожный десерт с бананом:** preliminary candidate `milk` added for cottage cheese and yogurt.
+
+Candidate fields are prompts for subsequent source- and label-level review only. They are not medical declarations, allergen-free guarantees, or evidence that cross-contact has been assessed. The catalog still lacks a traceable individual recipe, confirmed gram quantities, measured cooked yield and complete preparation instructions for this batch.
