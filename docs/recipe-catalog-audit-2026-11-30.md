@@ -44,3 +44,27 @@ No recipes were promoted to verified based solely on this scan. This file record
 - IDs **18–26** (buckwheat with mushrooms, rice milk porridge, oat-banana pancake, cottage-cheese/apple pancakes, avocado toast, cottage-cheese casserole, baked apples, barley porridge) share the same broad RussianFood category URL rather than recipe-specific source pages.
 - Their ingredient quantities and serving yields are null across the inspected records. Most also have empty equipment/method candidate arrays, limiting menu-generator compatibility.
 - These are not recipe confirmations: each record requires a distinct source, quantities, yield, and method/equipment review. No quantities or yields have been invented.
+
+
+## Batch review: IDs 27–40 (2026-12-01)
+
+### IDs 27–35 — breakfast candidates
+- IDs 27–35 still point to the same generic RussianFood category page rather than recipe-specific pages.
+- All nine have null ingredient quantities and null servings; no detailed preparation steps or reliable recipe-specific preparation/equipment data are present.
+- The existing nutrition figures are generic estimates, not calculations tied to a defined ingredient list and yield.
+- Ingredient-level allergen review remains incomplete. Obvious candidates to inspect once exact products/recipes are fixed: milk in ID 28; egg and likely wheat/gluten in IDs 29, 31, 32, 34, 35; egg in ID 30; milk and tree nuts/peanuts in ID 33; fish in ID 34. These are review prompts, not verified allergen declarations.
+- Decision: retain needs_review; do not invent grams, servings, cooking steps, or claim allergy suitability. Replace the category URL with individual recipe sources before recipe-level confirmation.
+
+### IDs 36–40 — soup candidates
+- ID 36, Borscht with beef: WayEat confirms the listed ingredient quantities, six servings, 52 kcal/100 g and the cooking sequence. The listed ~720 g serving is a calculation from the site's six-portion model, not a measured cooked yield. Bone-in beef means edible meat yield varies. Keep nutrition estimated and require a cooked-batch weight before a verified serving weight.
+- ID 37, Chicken noodle soup: the current source is a user-submitted nutrition entry. Catalog claims nine 500 g servings, but the source does not establish that serving count/finished yield. Wheat pasta clearly introduces gluten; egg may depend on the pasta product label. Keep yield provisional.
+- ID 38, Chicken meatball soup: Calorizator confirms the listed ingredient masses, six portions, 2,850 g ingredient total, 475 g calculated portion, and 37.9 kcal/100 g (about 180 kcal per portion). The catalog's rounded per-serving macros differ slightly from the source table; preserve as estimated, not verified. The source is user-submitted and cooking steps are brief.
+- ID 39, Pea soup with smoked meat: current source is user-submitted. Other published/user versions vary materially in smoked meat type, pea quantity, water, vegetables and fat. Do not combine their quantities or nutrition. The catalog's four servings are a provisional split, not an independently established cooked yield.
+- ID 40, Turkish lentil soup: the linked VkusVill source states **4 portions**, 1 hour total, 30 minutes active, and 47 kcal/100 g. It lists 200 g red lentils, one medium carrot, one medium onion, 2 tbsp olive oil, 2 tbsp tomato paste, 2 garlic cloves and seasonings to taste; water/broth is added but its quantity is not specified. The catalog currently says five servings, uses approximate gram conversions for vegetables/oil/paste, and adds 1,500 g water although the linked source does not specify that mass. These are unresolved discrepancies; do not treat the catalog quantities or 400 g portion as source-confirmed.
+- Decision for IDs 36–40: keep recipeStatus/allergenStatus as needs_review and nutritionStatus as estimated. Do not promote any to verified. The strongest source-backed candidates in this batch are IDs 36 and 38, but both still need editorial/physical yield checks and allergen review.
+
+### Source checks used
+- ID 36: https://wayeat.ru/recipes/borsch-s-govyadinoy
+- ID 38: https://calorizator.ru/recipe/52393
+- ID 40: https://vkusvill.ru/media/recipes/chechevichnyy-sup.html
+- ID 39 comparisons demonstrate materially different pea/smoked-meat variants; they are not interchangeable sources.
