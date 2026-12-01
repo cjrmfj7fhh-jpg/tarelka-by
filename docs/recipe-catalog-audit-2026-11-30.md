@@ -156,3 +156,40 @@ For this batch, the catalogue needs source repair before quantitative verificati
 - **100 Творожный десерт с бананом:** preliminary candidate `milk` added for cottage cheese and yogurt.
 
 Candidate fields are prompts for subsequent source- and label-level review only. They are not medical declarations, allergen-free guarantees, or evidence that cross-contact has been assessed. The catalog still lacks a traceable individual recipe, confirmed gram quantities, measured cooked yield and complete preparation instructions for this batch.
+
+
+## Batch audit: IDs 101–126 and catalog tail (2026-12-01)
+
+### IDs 101–115
+These records contain more specific recipe sources and measured ingredient quantities than the earlier generic category-link batch, but all remain `recipeStatus: needs_review`. A source recipe and calculated nutrition do not replace editorial cooking, cooked-yield measurement, and product-label review.
+
+- **101 Греческий салат с фетаксой:** ingredient amounts and two servings are recorded; milk candidate already present. Check the actual Fetaxa product composition and final yield.
+- **102 Соте из креветок с рисом и овощами:** specific Calorizator user recipe; crustaceans candidate present. Ingredient list is specific, but product labels/cross-contact and editorial cooking remain outstanding.
+- **103 Сырники из нежирного творога:** separate recipe variant; milk, eggs and wheat/gluten candidates present. Keep separate from the higher-fat cottage-cheese version; cooked yield and nutrition need validation.
+- **104 Тыквенный суп-пюре с курицей и картофелем:** milk candidate present; blender is required. The stated 1300 g is the sum of input ingredients, not measured cooked output.
+- **105 Овсяноблин с бананом без блендера:** source contains an apparent unit typo for milk (“120 шт.”); the catalog's 120 ml interpretation is not confirmed. Eggs and milk candidates present; do not treat the quantity as verified until resolved.
+- **106 Чечевичный суп с томатами:** lemon juice and parsley quantities remain “to taste”; source reports batch yield 1617 g. Candidate needs cooking/yield verification.
+- **107 Сытный куриный суп с вермишелью:** source specifies already-boiled chicken and wheat vermicelli; gluten candidate present. Six 500 g servings are an estimate because source yield is absent; noodle egg content depends on label.
+- **108 Суп с куриными фрикадельками и овощами:** source lists six 475 g portions, but salt and pepper remain “to taste”; editorial cooking and yield verification outstanding.
+- **109 Гороховый суп с картофелем и морковью:** milk candidate present from butter. Eight portions are a calculated split of input mass, not measured cooked yield.
+- **110 Плов с куриным бедром:** four-serving scaled recipe; no obvious priority-14 allergen in the listed ingredients. Source nutrition and cooked yield need validation.
+- **111 Морской окунь с запечённым картофелем и лимонным маринадом:** fish, egg, celery, gluten-cereal and milk candidates are already recorded based on fish, mayonnaise and the cited seasoning product. Recheck current packaging and exact mayonnaise brand.
+- **112 Плов с куриным филе (лёгкий вариант):** separate lower-fat version; no obvious priority-14 allergen in listed ingredients. Keep distinct from ID 110.
+- **113 Щи из свежей капусты с куриной грудкой:** source's ten 297 g portions align with input mass, but its nutrition calculation excludes cooking losses; cooked-yield validation remains necessary.
+- **114 Индейка тушёная с томатами и овощами:** spice blend composition is not specified sufficiently to clear all label risks; source is user-submitted and recipe remains provisional.
+- **115 Индейка с баклажаном и сладким перцем:** specific source and measured ingredient list; no obvious priority-14 allergen in listed ingredients. Product labels and cross-contact remain unreviewed.
+
+### IDs 116 and 119–126
+- **116 Мясная солянка с говядиной, ветчиной и копчёной колбасой:** milk candidate present from sour cream. Sausage, ham, broth and seasoning labels need checking; estimated 450 g portion is not a measured yield.
+- **117–118:** no records with these IDs exist in the current 126-entry catalog. Confirm whether these IDs were intentionally retired or whether entries were accidentally omitted before treating the sequence as complete.
+- **119 Свинина с тушёной капустой:** editorial draft, no source URL; salt quantity “to taste”; tomato paste and any compound seasoning labels need review.
+- **120 Карри из нута с томатами и рисом:** editorial draft, no source URL; water for rice and salt are unspecified. Coconut milk is not equivalent to dairy milk for allergen classification; verify the actual product label rather than automatically adding a milk candidate.
+- **121 Говядина с рисом и сладким перцем:** editorial draft, no source URL; salt and pepper are unspecified. No priority-14 allergen is explicit in the listed ingredients.
+- **122 Запечённая треска с картофелем и лимоном:** fish candidate already present. Editorial draft; source URL and measured cooked yield are missing.
+- **123 Паста с томатами и грибами:** gluten-cereal candidate already present for pasta. Editorial draft; verify the exact pasta label and source.
+- **124 Котлеты из чечевицы с овощным гарниром:** current candidate list includes `gluten_cereals`, but the listed binder is oats, not wheat, rye or barley. Oats alone should not be treated as proof of a gluten-cereal ingredient; check the oat package for gluten/cross-contact and correct the candidate field accordingly. Editorial draft, no source URL.
+- **125 Креветки с овощами и лапшой:** crustaceans and gluten-cereal candidates already present. Verify noodle composition and labels; editorial draft, no source URL.
+- **126 Запечённые баклажаны с томатами и фасолью:** editorial draft, no source URL. No priority-14 allergen is explicit in the listed ingredients; confirm any packaged beans/seasonings.
+
+### Catalog count correction
+The current `allDishes` array contains **126 records**, with IDs 117 and 118 absent. The working audit scope must therefore be treated as 126 existing records, not 127, until those missing IDs are recovered or their retirement is confirmed. No new record has been invented to fill the gap.
