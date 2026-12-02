@@ -10582,38 +10582,112 @@
     let homeInventory = [];
     let pantryStorageMode = 'session';
     let currentShoppingEntries = [];
-    function loadHomeInventory() {
+    const PANTRY_CLOUD_KEY = 'home_inventory_v1';
+    let homeInventoryReady = Promise.resolve();
+    let pantrySaveQueue = Promise.resolve();
+    function parseHomeInventory(raw) {
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.items)) throw new Error('Invalid inventory data');
+      return parsed.items.filter(item =>
+        item && typeof item.id === 'string' && typeof item.name === 'string' &&
+        typeof item.productKey === 'string' && Number.isFinite(Number(item.quantity)) &&
+        Number(item.quantity) > 0 && ['mass_g','volume_ml','piece'].includes(item.unitKey) &&
+        typeof item.unit === 'string'
+      ).map(item => ({...item, quantity:Number(item.quantity)}));
+    }
+    function loadLocalHomeInventory() {
       try {
         const raw = window.localStorage ? localStorage.getItem(PANTRY_STORAGE_KEY) : null;
-        if (raw === null) { homeInventory = []; pantryStorageMode = 'local'; return; }
-        const parsed = JSON.parse(raw);
-        if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.items)) throw new Error('Invalid inventory data');
-        homeInventory = parsed.items.filter(item =>
-          item && typeof item.id === 'string' && typeof item.name === 'string' &&
-          typeof item.productKey === 'string' && Number.isFinite(Number(item.quantity)) &&
-          Number(item.quantity) > 0 && ['mass_g','volume_ml','piece'].includes(item.unitKey) &&
-          typeof item.unit === 'string'
-        ).map(item => ({...item, quantity:Number(item.quantity)}));
+        if (raw === null) { homeInventory = []; pantryStorageMode = 'session'; return false; }
+        homeInventory = parseHomeInventory(raw);
         pantryStorageMode = 'local';
+        return true;
       } catch (error) {
         homeInventory = [];
         pantryStorageMode = 'session';
         console.warn('Домашние запасы не удалось прочитать из локального хранилища.', error);
-      }
-    }
-    function saveHomeInventory() {
-      try {
-        if (!window.localStorage) throw new Error('localStorage unavailable');
-        localStorage.setItem(PANTRY_STORAGE_KEY, JSON.stringify({
-          schemaVersion:1, updatedAt:new Date().toISOString(), items:homeInventory
-        }));
-        pantryStorageMode = 'local';
-        return true;
-      } catch (error) {
-        pantryStorageMode = 'session';
-        console.warn('Домашние запасы доступны только до закрытия страницы.', error);
         return false;
       }
+    }
+    function writePantryToCloud(payload) {
+      return new Promise(resolve => {
+        const cloud = telegramWebApp && telegramWebApp.CloudStorage;
+        if (!cloud || typeof cloud.setItem !== 'function') { resolve(false); return; }
+        try {
+          cloud.setItem(PANTRY_CLOUD_KEY, payload, (error, success) => resolve(!error && success !== false));
+        } catch (error) {
+          console.warn('Telegram CloudStorage недоступен для записи.', error);
+          resolve(false);
+        }
+      });
+    }
+    function loadHomeInventory() {
+      const cloud = telegramWebApp && telegramWebApp.CloudStorage;
+      if (!cloud || typeof cloud.getItem !== 'function') {
+        loadLocalHomeInventory();
+        return Promise.resolve();
+      }
+      return new Promise(resolve => {
+        try {
+          cloud.getItem(PANTRY_CLOUD_KEY, (error, value) => {
+            if (!error && typeof value === 'string' && value.length) {
+              try {
+                homeInventory = parseHomeInventory(value);
+                pantryStorageMode = 'telegram';
+              } catch (parseError) {
+                console.warn('Данные запасов в Telegram CloudStorage повреждены; проверяем локальную копию.', parseError);
+                loadLocalHomeInventory();
+              }
+              resolve();
+              return;
+            }
+            if (!error) {
+              const hasLocal = loadLocalHomeInventory();
+              if (hasLocal) {
+                const payload = JSON.stringify({schemaVersion:1,updatedAt:new Date().toISOString(),items:homeInventory});
+                writePantryToCloud(payload).then(ok => {
+                  if (ok) pantryStorageMode = 'telegram';
+                  renderHomeInventory();
+                  resolve();
+                });
+              } else {
+                homeInventory = [];
+                pantryStorageMode = 'telegram';
+                resolve();
+              }
+              return;
+            }
+            console.warn('Не удалось прочитать Telegram CloudStorage; используем локальную копию.', error);
+            loadLocalHomeInventory();
+            resolve();
+          });
+        } catch (error) {
+          console.warn('Telegram CloudStorage недоступен для чтения.', error);
+          loadLocalHomeInventory();
+          resolve();
+        }
+      });
+    }
+    function saveHomeInventory() {
+      let localSaved = false;
+      const payload = JSON.stringify({schemaVersion:1,updatedAt:new Date().toISOString(),items:homeInventory});
+      try {
+        if (!window.localStorage) throw new Error('localStorage unavailable');
+        localStorage.setItem(PANTRY_STORAGE_KEY, payload);
+        localSaved = true;
+      } catch (error) {
+        console.warn('Локальная копия домашних запасов не сохранена.', error);
+      }
+      const cloud = telegramWebApp && telegramWebApp.CloudStorage;
+      if (cloud && typeof cloud.setItem === 'function') {
+        pantrySaveQueue = pantrySaveQueue.then(() => writePantryToCloud(payload)).then(ok => {
+          pantryStorageMode = ok ? 'telegram' : (localSaved ? 'local' : 'session');
+          renderHomeInventory();
+        });
+        return true;
+      }
+      pantryStorageMode = localSaved ? 'local' : 'session';
+      return localSaved;
     }
     function normalizePantryProduct(name) {
       const value = String(name || '').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[.,;:]+/g,'').replace(/\s+/g,' ');
@@ -10645,9 +10719,11 @@
       const container = document.getElementById('resultPantry');
       if (!container) return;
       const unitLabel = {mass_g:'г',volume_ml:'мл',piece:'шт.'};
-      const status = pantryStorageMode === 'local'
-        ? 'Сохраняется на этом устройстве в браузере. Синхронизация между устройствами пока не подключена.'
-        : 'Не удалось сохранить данные постоянно: сейчас запасы доступны только в этой сессии.';
+      const status = pantryStorageMode === 'telegram'
+        ? 'Сохраняется в Telegram CloudStorage. Синхронизация привязана к вашему Telegram-аккаунту.'
+        : pantryStorageMode === 'local'
+          ? 'Сохраняется на этом устройстве в браузере. Если открыть приложение на другом устройстве, локальная копия там не появится.'
+          : 'Не удалось сохранить данные постоянно: сейчас запасы доступны только в этой сессии.';
       const rows = homeInventory.map(item => `
         <div style="display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
           <div style="flex:1;min-width:0;"><strong>${escapeHtml(item.name)}</strong><div class="hint">${escapeHtml(String(item.quantity).replace('.',','))} ${unitLabel[item.unitKey]}</div></div>
@@ -10760,8 +10836,6 @@
       const rounded = Math.round(Number(value) * 10) / 10;
       return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace('.', ',');
     }
-    loadHomeInventory();
-
     function initPersons() {
       const oldPersons = state.persons;
       state.persons = [];
@@ -10803,12 +10877,13 @@
         console.warn('Telegram WebApp initialization was partially unavailable.', telegramInitError);
       }
     }
+    homeInventoryReady = loadHomeInventory();
     renderProgress();
 
     function nextStep() {
       if (state.step === 9) {
         state.step = 10; updateUI();
-        setTimeout(() => { state.step = 11; generatePlan(); updateUI(); }, 2500);
+        setTimeout(async () => { await homeInventoryReady; state.step = 11; generatePlan(); updateUI(); }, 2500);
       } else if (state.step < 9) {
         state.step++; updateUI();
       }
