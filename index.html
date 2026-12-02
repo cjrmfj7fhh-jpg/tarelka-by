@@ -10628,8 +10628,22 @@
         return Promise.resolve();
       }
       return new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return false;
+          settled = true;
+          clearTimeout(timeoutId);
+          resolve();
+          return true;
+        };
+        const timeoutId = setTimeout(() => {
+          if (!finish()) return;
+          console.warn('Telegram CloudStorage не ответило вовремя; используем локальную копию запасов.');
+          loadLocalHomeInventory();
+        }, 2500);
         try {
           cloud.getItem(PANTRY_CLOUD_KEY, (error, value) => {
+            if (settled) return;
             if (!error && typeof value === 'string' && value.length) {
               try {
                 homeInventory = parseHomeInventory(value);
@@ -10638,7 +10652,7 @@
                 console.warn('Данные запасов в Telegram CloudStorage повреждены; проверяем локальную копию.', parseError);
                 loadLocalHomeInventory();
               }
-              resolve();
+              finish();
               return;
             }
             if (!error) {
@@ -10646,25 +10660,25 @@
               if (hasLocal) {
                 const payload = JSON.stringify({schemaVersion:1,updatedAt:new Date().toISOString(),items:homeInventory});
                 writePantryToCloud(payload).then(ok => {
+                  if (settled && ok) return;
                   if (ok) pantryStorageMode = 'telegram';
                   renderHomeInventory();
-                  resolve();
+                  finish();
                 });
               } else {
                 homeInventory = [];
                 pantryStorageMode = 'telegram-ready';
-                resolve();
+                finish();
               }
               return;
             }
             console.warn('Не удалось прочитать Telegram CloudStorage; используем локальную копию.', error);
             loadLocalHomeInventory();
-            resolve();
+            finish();
           });
         } catch (error) {
           console.warn('Telegram CloudStorage недоступен для чтения.', error);
-          loadLocalHomeInventory();
-          resolve();
+          if (finish()) loadLocalHomeInventory();
         }
       });
     }
