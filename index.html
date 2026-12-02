@@ -10613,11 +10613,22 @@
       return new Promise(resolve => {
         const cloud = telegramWebApp && telegramWebApp.CloudStorage;
         if (!cloud || typeof cloud.setItem !== 'function' || payload.length > 4096) { resolve(false); return; }
+        let settled = false;
+        const finish = ok => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeoutId);
+          resolve(ok);
+        };
+        const timeoutId = setTimeout(() => {
+          console.warn('Telegram CloudStorage не подтвердило сохранение запасов вовремя.');
+          finish(false);
+        }, 2500);
         try {
-          cloud.setItem(PANTRY_CLOUD_KEY, payload, (error, success) => resolve(!error && success !== false));
+          cloud.setItem(PANTRY_CLOUD_KEY, payload, (error, success) => finish(!error && success !== false));
         } catch (error) {
           console.warn('Telegram CloudStorage недоступен для записи.', error);
-          resolve(false);
+          finish(false);
         }
       });
     }
@@ -10660,7 +10671,7 @@
               if (hasLocal) {
                 const payload = JSON.stringify({schemaVersion:1,updatedAt:new Date().toISOString(),items:homeInventory});
                 writePantryToCloud(payload).then(ok => {
-                  if (settled && ok) return;
+                  if (settled) return;
                   if (ok) pantryStorageMode = 'telegram';
                   renderHomeInventory();
                   finish();
