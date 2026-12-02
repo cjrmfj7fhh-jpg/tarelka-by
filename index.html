@@ -796,10 +796,12 @@
     <h1>Твое меню на неделю 🍽️</h1>
     <div class="result-tabs">
       <div class="result-tab active" id="tabMenu" onclick="switchResultTab('menu')">Меню</div>
-      <div class="result-tab" id="tabShopping" onclick="switchResultTab('shopping')">Список покупок</div>
+      <div class="result-tab" id="tabShopping" onclick="switchResultTab('shopping')">Покупки</div>
+      <div class="result-tab" id="tabPantry" onclick="switchResultTab('pantry')">Домашние запасы</div>
     </div>
     <div id="resultMenu"></div>
     <div id="resultShopping" style="display: none;"></div>
+    <div id="resultPantry" style="display: none;"></div>
   </div>
 
   <div class="footer" id="mainFooter">
@@ -10574,6 +10576,149 @@
       finalForm: { name: '', messenger: 'Telegram', contact: '', agreement: false }
     };
 
+    // V1: запасы хранятся локально на этом устройстве. Не списываем их
+    // при генерации меню или отметке товара как купленного.
+    const PANTRY_STORAGE_KEY = 'tarelka.by.homeInventory.v1';
+    let homeInventory = [];
+    let pantryStorageMode = 'session';
+    function loadHomeInventory() {
+      try {
+        const raw = window.localStorage ? localStorage.getItem(PANTRY_STORAGE_KEY) : null;
+        if (raw === null) { homeInventory = []; pantryStorageMode = 'local'; return; }
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.items)) throw new Error('Invalid inventory data');
+        homeInventory = parsed.items.filter(item =>
+          item && typeof item.id === 'string' && typeof item.name === 'string' &&
+          typeof item.productKey === 'string' && Number.isFinite(Number(item.quantity)) &&
+          Number(item.quantity) > 0 && ['mass_g','volume_ml','piece'].includes(item.unitKey) &&
+          typeof item.unit === 'string'
+        ).map(item => ({...item, quantity:Number(item.quantity)}));
+        pantryStorageMode = 'local';
+      } catch (error) {
+        homeInventory = [];
+        pantryStorageMode = 'session';
+        console.warn('Домашние запасы не удалось прочитать из локального хранилища.', error);
+      }
+    }
+    function saveHomeInventory() {
+      try {
+        if (!window.localStorage) throw new Error('localStorage unavailable');
+        localStorage.setItem(PANTRY_STORAGE_KEY, JSON.stringify({
+          schemaVersion:1, updatedAt:new Date().toISOString(), items:homeInventory
+        }));
+        pantryStorageMode = 'local';
+        return true;
+      } catch (error) {
+        pantryStorageMode = 'session';
+        console.warn('Домашние запасы доступны только до закрытия страницы.', error);
+        return false;
+      }
+    }
+    function normalizePantryProduct(name) {
+      const value = String(name || '').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[.,;:]+/g,'').replace(/\\s+/g,' ');
+      const aliases = {
+        'яйцо':'яйца','яйцо куриное':'яйца','яйца куриные':'яйца',
+        'помидоры':'помидор','томаты':'помидор','огурцы':'огурец',
+        'кабачки':'кабачок','баклажаны':'баклажан',
+        'лук репчатый':'лук','репчатый лук':'лук',
+        'перец болгарский':'перец','болгарский перец':'перец',
+        'перец сладкий':'перец','сладкий перец':'перец'
+      };
+      return aliases[value] || value;
+    }
+    function pantryUnit(unit) {
+      const value = String(unit || '').toLocaleLowerCase('ru').trim().replace(/ё/g,'е');
+      const units = {
+        'г':'mass_g','гр':'mass_g','грамм':'mass_g','грамма':'mass_g','граммов':'mass_g',
+        'кг':'mass_g','килограмм':'mass_g','килограмма':'mass_g',
+        'мл':'volume_ml','миллилитр':'volume_ml','миллилитра':'volume_ml',
+        'л':'volume_ml','литр':'volume_ml','литра':'volume_ml',
+        'шт.':'piece','шт':'piece','штука':'piece','штуки':'piece','штук':'piece'
+      };
+      const key = units[value];
+      if (!key) return null;
+      const factor = ['кг','килограмм','килограмма','л','литр','литра'].includes(value) ? 1000 : 1;
+      return {key, factor, display:key === 'mass_g' ? 'г' : key === 'volume_ml' ? 'мл' : 'шт.'};
+    }
+    function renderHomeInventory() {
+      const container = document.getElementById('resultPantry');
+      if (!container) return;
+      const unitLabel = {mass_g:'г',volume_ml:'мл',piece:'шт.'};
+      const status = pantryStorageMode === 'local'
+        ? 'Сохраняется на этом устройстве в браузере. Синхронизация между устройствами пока не подключена.'
+        : 'Не удалось сохранить данные постоянно: сейчас запасы доступны только в этой сессии.';
+      const rows = homeInventory.map(item => `
+        <div style="display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+          <div style="flex:1;min-width:0;"><strong>${escapeHtml(item.name)}</strong><div class="hint">${escapeHtml(String(item.quantity).replace('.',','))} ${unitLabel[item.unitKey]}</div></div>
+          <button type="button" onclick="consumePantryItem('${escapeHtml(item.id)}')" style="border:1px solid var(--border);background:white;border-radius:9px;padding:8px;font-size:12px;">− Использовано</button>
+          <button type="button" onclick="removePantryItem('${escapeHtml(item.id)}')" aria-label="Удалить ${escapeHtml(item.name)}" style="border:1px solid var(--border);background:white;border-radius:9px;padding:8px;">×</button>
+        </div>`).join('');
+      container.innerHTML = `
+        <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;">
+          <p style="font-size:14px;line-height:1.5;margin:0 0 12px;">Укажите, что уже есть дома — вычтем подходящие количества из списка покупок. Создание меню само по себе запасы не списывает.</p>
+          <div class="input-group"><label for="pantryProductName">Продукт</label><input id="pantryProductName" type="text" maxlength="60" placeholder="Например, рис"></div>
+          <div style="display:flex;gap:8px;align-items:end;">
+            <div class="input-group" style="flex:1;"><label for="pantryProductQuantity">Количество</label><input id="pantryProductQuantity" type="number" min="0.01" step="any" placeholder="300"></div>
+            <div class="input-group" style="flex:1;"><label for="pantryProductUnit">Единица</label><select id="pantryProductUnit"><option value="г">г</option><option value="кг">кг</option><option value="мл">мл</option><option value="л">л</option><option value="шт.">шт.</option></select></div>
+          </div>
+          <button type="button" onclick="addPantryItem()" style="width:100%;border:0;background:var(--primary);color:white;border-radius:10px;padding:12px;font-weight:700;">Добавить запас</button>
+        </div>
+        <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:16px;">
+          <h3 style="margin:0 0 8px;font-size:16px;">Что есть дома</h3>
+          ${rows || '<p class="hint">Пока запасов нет. Добавьте продукты, которые уже есть дома.</p>'}
+        </div>
+        <p class="hint" style="margin:12px 2px;">${status}</p>`;
+    }
+    function addPantryItem() {
+      const nameInput = document.getElementById('pantryProductName');
+      const quantityInput = document.getElementById('pantryProductQuantity');
+      const unitInput = document.getElementById('pantryProductUnit');
+      const name = nameInput?.value.trim();
+      const quantity = Number(quantityInput?.value);
+      const unit = pantryUnit(unitInput?.value);
+      if (!name || !Number.isFinite(quantity) || quantity <= 0 || !unit) {
+        alert('Укажите продукт, положительное количество и единицу измерения.');
+        return;
+      }
+      const productKey = normalizePantryProduct(name);
+      const existing = homeInventory.find(item => item.productKey === productKey && item.unitKey === unit.key);
+      if (existing) {
+        existing.quantity += quantity * unit.factor;
+        existing.updatedAt = new Date().toISOString();
+      } else {
+        homeInventory.push({
+          id:'pantry-' + Date.now() + '-' + Math.random().toString(36).slice(2,8),
+          name:name, productKey, quantity:quantity * unit.factor, unitKey:unit.key,
+          unit:unit.display, updatedAt:new Date().toISOString()
+        });
+      }
+      saveHomeInventory();
+      renderHomeInventory();
+      const freshName=document.getElementById('pantryProductName');
+      if(freshName) freshName.focus();
+    }
+    function consumePantryItem(id) {
+      const item = homeInventory.find(entry => entry.id === id);
+      if (!item) return;
+      const raw = prompt('Сколько использовано? Остаток: ' + item.quantity + ' ' + ({mass_g:'г',volume_ml:'мл',piece:'шт.'}[item.unitKey]));
+      if (raw === null) return;
+      const amount = Number(raw);
+      if (!Number.isFinite(amount) || amount <= 0) { alert('Введите положительное количество.'); return; }
+      const parsed = pantryUnit(item.unit);
+      const decrement = parsed ? amount * parsed.factor : amount;
+      if (decrement > item.quantity) { alert('Нельзя списать больше, чем есть в запасе.'); return; }
+      item.quantity = Math.round((item.quantity - decrement) * 1000) / 1000;
+      if (item.quantity <= 0) homeInventory = homeInventory.filter(entry => entry.id !== id);
+      saveHomeInventory();
+      renderHomeInventory();
+    }
+    function removePantryItem(id) {
+      homeInventory = homeInventory.filter(item => item.id !== id);
+      saveHomeInventory();
+      renderHomeInventory();
+    }
+    loadHomeInventory();
+
     function initPersons() {
       const oldPersons = state.persons;
       state.persons = [];
@@ -12684,6 +12829,20 @@
         return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace('.', ',');
       };
       const shoppingEntries = [...shoppingItems.values()];
+      // Запасы покрывают только точное совпадение продукта и размерности.
+      // Неизвестные количества и неоднозначные единицы никогда не вычитаются.
+      shoppingEntries.forEach(item => {
+        item.requiredQuantity = item.quantity;
+        item.stockCovered = 0;
+        item.purchaseQuantity = item.quantity;
+        if (!item.complete || !item.unitKey) return;
+        const productKey = normalizePantryProduct(item.name);
+        const stock = homeInventory.filter(entry => entry.productKey === productKey && entry.unitKey === item.unitKey)
+          .reduce((sum, entry) => sum + entry.quantity, 0);
+        item.stockCovered = Math.min(item.requiredQuantity, stock);
+        item.purchaseQuantity = Math.max(0, item.requiredQuantity - item.stockCovered);
+        item.quantity = item.purchaseQuantity;
+      });
       const shoppingCategoryRules = [
         { name:'Овощи и зелень', test:/картоф|лук|морков|перец|помидор|томат свеж|огур|броккол|капуст|кабач|баклаж|свекл|тыкв|чеснок|шпинат|салат|гриб|укроп|петруш|кинз|авокадо|оливк/ },
         { name:'Фрукты и ягоды', test:/банан|апельсин|яблок|груш|мандарин|киви|лимон|персик|нектарин|виноград|клубник|малин|черник|смородин|вишн|ягод/ },
@@ -12714,9 +12873,14 @@
         ? shoppingCategoryOrder.filter(category => shoppingGroups.has(category)).map(category => {
             const rows = shoppingGroups.get(category).sort((a,b) => a.name.localeCompare(b.name,'ru')).map(item => {
               const displayQuantity = item.unitKey === 'piece' ? Math.ceil(item.quantity) : item.quantity;
-              const amount = item.complete && item.quantity > 0
-                ? formatShoppingQuantity(displayQuantity) + ' ' + item.unit + ' · черновой расчёт'
-                : (item.quantity > 0 ? 'количество уточняется (часть данных известна)' : 'количество уточняется');
+              const coveredQuantity = item.unitKey === 'piece' ? Math.floor(item.stockCovered) : item.stockCovered;
+              const amount = item.complete
+                ? (item.purchaseQuantity > 0
+                    ? formatShoppingQuantity(displayQuantity) + ' ' + item.unit + ' · купить' +
+                      (item.stockCovered > 0 ? ' (дома есть ' + formatShoppingQuantity(coveredQuantity) + ' ' + item.unit + ')' : '') +
+                      ' · черновой расчёт'
+                    : 'Есть дома · ' + formatShoppingQuantity(coveredQuantity) + ' ' + item.unit)
+                : (item.quantity > 0 ? 'количество уточняется (часть данных известна); запас не вычтен' : 'количество уточняется; запас не вычтен');
               const itemIndex = shoppingItemIndex++;
               return '<li class="shopping-check-item" data-shopping-item="' + itemIndex + '" style="list-style:none;margin:9px 0;line-height:1.45;">' +
                 '<label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">' +
@@ -12744,9 +12908,11 @@
             '<div style="height:6px;margin-top:9px;background:#E1DED4;border-radius:99px;overflow:hidden;"><div id="shoppingProgressBar" style="height:100%;width:0%;background:#687653;border-radius:99px;transition:width .18s ease;"></div></div></div>' : ''}
           ${shoppingListHtml}
           ${shoppingQualityNote}
+          <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:1.5;color:#596747;margin-top:12px;">Запасы учитываются только при точном совпадении продукта и единицы измерения. Сами остатки не уменьшаются при создании списка.</p>
           <div class="receipt-divider"></div>
           <p style="font-size:12px;line-height:1.5;">Стоимость корзины появится после редакторской проверки рецептов и подключения актуальных цен магазинов.</p>
         </div>`;
+      renderHomeInventory();
       shoppingContainer.onchange = event => {
         const checkbox = event.target.closest('.shopping-check-input');
         if (!checkbox) return;
@@ -12764,8 +12930,11 @@
     function switchResultTab(tab) {
       document.getElementById('tabMenu').classList.toggle('active', tab === 'menu');
       document.getElementById('tabShopping').classList.toggle('active', tab === 'shopping');
+      document.getElementById('tabPantry').classList.toggle('active', tab === 'pantry');
       document.getElementById('resultMenu').style.display = tab === 'menu' ? 'block' : 'none';
       document.getElementById('resultShopping').style.display = tab === 'shopping' ? 'block' : 'none';
+      document.getElementById('resultPantry').style.display = tab === 'pantry' ? 'block' : 'none';
+      if (tab === 'pantry') renderHomeInventory();
     }
   </script>
 </body>
