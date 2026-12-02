@@ -294,3 +294,18 @@ Manual regression scenarios:
 4. A household without any `familyComposition` records continues using ordinary shared or personal meal selection; no inferred composition appears.
 
 No browser execution or automated test runner has been run; scenarios remain to be tested in the Telegram app.
+
+## Follow-up: serving counts for family-composition cards (2026-12-02)
+
+A review of the rendering path found that explicit family-composition components carried `plannedServings` into shopping calculations, but the menu-card nutrition formatter did not consistently use that count. In particular, add-ons assigned to multiple people could display nutrition as a single serving, and lunch components labelled as an add-on did not use their planned serving count.
+
+Updated the lunch and general meal-card renderers to prefer a positive `dish.plannedServings` value when formatting nutrition totals, retaining the previous fallback for ordinary dishes. This aligns the displayed component total with the component's actual planned eater count; it does not change recipe nutrition per serving, portion scaling, eligibility, or shopping quantities.
+
+Manual regression scenarios:
+1. Shared base assigned to two adults displays nutrition for two planned servings.
+2. One add-on assigned to one adult displays one serving.
+3. The same add-on assigned to two adults displays two servings.
+4. Lunch shared base and add-ons use their own planned serving counts, including when cooking a batch.
+5. Ordinary shared and personal dishes without a component serving count retain their previous display behaviour.
+
+No browser execution or automated tests have been run; these scenarios remain to be checked in the app.
