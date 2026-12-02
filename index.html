@@ -12120,25 +12120,13 @@
         return 'Причина: нет карточек, соответствующих выбранному типу питания и настройкам кухни.';
       }
 
-      const reviewBlocked = dietCandidates.filter(dish => {
-        const assessment = getDishAllergenAssessment(dish, person);
-        return assessment.status === 'blocked' && [
-          'unverified_allergen_adaptation',
-          'unverified_composition',
-          'unverified_intolerance_composition',
-          'linked_product_allergen_unknown',
-          'linked_product_may_contain_allergen',
-          'linked_product_contains_allergen',
-          'linked_product_label_unverified',
-          'linked_product_label_unverified_for_intolerance',
-          'unresolved_linked_product',
-          'missing_ingredient_list'
-        ].includes(assessment.reason);
-      }).length;
+      const restrictionBlocked = dietCandidates.filter(dish =>
+        getDishAllergenAssessment(dish, person).status === 'blocked'
+      ).length;
       const dislikeBlocked = dietCandidates.filter(dish => dishContainsDislikedIngredient(dish, person)).length;
 
-      if (reviewBlocked) {
-        return reviewBlocked + ' вариантов не показаны: их состав или аллергенная проверка ещё не подтверждены. Мы не считаем такие блюда безопасными и не подставляем их автоматически.';
+      if (restrictionBlocked) {
+        return restrictionBlocked + ' вариантов заблокированы проверкой аллергий/непереносимости или из-за неподтверждённого состава. Они не подставляются автоматически.';
       }
       if (dislikeBlocked) {
         return dislikeBlocked + ' вариантов исключены из-за отмеченных нелюбимых ингредиентов.';
@@ -12338,7 +12326,13 @@
               const soupPlan = isHomeLunch ? soupSchedule[dayIndex] : null;
               const plannedServings = lunchPeople.length;
               const renderLunchDish = (dish, label, personLabel = '') => {
-                if (!dish) return '<div class="menu-item"><span class="menu-item-name">' + label + ': подходящих рецептов пока нет</span></div>';
+                if (!dish) {
+                  const person = personLabel ? lunchPeople.find(item => getPersonLabel(item) === personLabel) : null;
+                  const diagnostic = person ? getPersonMealAvailabilityNote(person, 'lunch') : '';
+                  return '<div class="menu-item"><span class="menu-item-name">' +
+                    (personLabel ? escapeHtml(personLabel) + ' — ' : '') + label + ': подходящих рецептов пока нет</span></div>' +
+                    (diagnostic ? '<p class="hint" style="margin:4px 0 12px 0;">' + escapeHtml(diagnostic) + '</p>' : '');
+                }
                 const estimate = getDishNutritionEstimate(dish);
                 if (estimate === null) dayCaloriesComplete = false; else dayCaloriesTotal += estimate.calories;
                 const image = typeof dish.image === 'string' ? dish.image : '';
