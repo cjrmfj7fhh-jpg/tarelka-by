@@ -221,3 +221,26 @@ Updated `getDishAllergenAssessment` so an explicit-ingredient substitution is bl
 8. No compatible reviewed recipe: show a clear “no reviewed recipe available” state and do not fabricate a safe meal.
 
 No automated test runner or package manifest is present at the checked paths; these are documented manual regression scenarios, not claimed as executed tests.
+
+## Empty meal-slot diagnostics (2026-12-02)
+
+A review of the planner flow confirmed that personal selection correctly applies the kitchen filter, dietary type, dislikes, and the conservative allergy/intolerance assessment. The current catalog has no recipes with verified recipe/ingredient/allergen status, so a person with an allergy or intolerance can legitimately have no selectable recipe. This must not be “fixed” by allowing unreviewed recipes through.
+
+Added a user-facing diagnostic below an empty breakfast/dinner slot. It distinguishes:
+- no catalog candidates for that meal type;
+- no candidates compatible with the selected equipment/cooking methods;
+- no candidates matching the person's dietary pattern;
+- candidates excluded because recipe composition or allergen/label review is incomplete;
+- candidates excluded by disliked ingredients;
+- other cases where the variety planner cannot select a candidate.
+
+The message is explanatory only; it does not change eligibility, promote any recipe status, or present an unreviewed recipe as safe. The diagnostic currently applies to breakfast and dinner cards; the separate lunch/packed-lunch empty-state copy remains a follow-up item.
+
+### Regression checks to perform in the app
+1. Adult with a nut allergy and no other constraints: empty slots should explain that candidates are withheld pending composition/allergen review, not claim that no nut-free food exists.
+2. Adult with milk allergy plus disliked chicken: diagnostics must not make chicken selectable or imply the dislike was overridden.
+3. Adult with no allergy but a vegetarian diet: a no-result slot should explain dietary/kitchen incompatibility rather than allergen review.
+4. No matching equipment/method: the message should identify kitchen compatibility as the limiting factor.
+5. No restrictions and no suitable recipe: show the generic no-candidate/variety explanation.
+
+No browser/app execution or automated test runner is available in this repository snapshot; these are manual regression scenarios, not claimed as passed.
