@@ -12452,8 +12452,15 @@
             };
             if (meal.group === 'Общий') {
               const mealCandidatePool = getMealCandidates(compatible, meal.type);
-              const candidates = rankDishesForFamily(mealCandidatePool.filter(dish => mealPeople.every(person => isDishCompatibleWithPerson(dish, person) && !dishContainsDislikedIngredient(dish, person))));
+              // Явная семейная композиция проверяется по общей основе и персональным
+              // добавкам; исходный рецепт целиком не используется как обход ограничений.
+              const candidates = rankDishesForFamily(mealCandidatePool.filter(dish =>
+                dish.familyComposition
+                  ? Boolean(buildFamilyComposition(dish, mealPeople))
+                  : mealPeople.every(person => isDishCompatibleWithPerson(dish, person) && !dishContainsDislikedIngredient(dish, person))
+              ));
               const hasCrossPersonPreferenceConflict = mealCandidatePool.some(dish =>
+                !dish.familyComposition &&
                 mealPeople.some(person => dishContainsDislikedIngredient(dish, person)) &&
                 mealPeople.some(person => getDishPreferenceMatches(dish, person.likedIngredients || []).length > 0)
               );
@@ -12492,9 +12499,24 @@
                   : null;
                 const dish = pickVariedDish(candidates, varietyGroup, dayIndex, mealPeople.map(person => person.id), targetCalories);
                 if (dish) {
-                  const sharedDish = { ...dish, portionScale: getHouseholdPortionScale(dish, meal.type, 'main', false, mealPeople) };
-                  selectedDishes.push({ ...sharedDish, plannedServings: mealPeople.length });
-                  dayHtml += renderMealCard(sharedDish);
+                  if (dish.familyComposition) {
+                    const components = getFamilyCompositionComponents(dish, mealPeople, 1, meal.type, 'main', false);
+                    if (components) {
+                      components.forEach(component => {
+                        selectedDishes.push(component);
+                        const peopleLabel = component.componentType === 'addOn'
+                          ? component.personLabels.join(', ')
+                          : '';
+                        dayHtml += renderMealCard(component, peopleLabel);
+                      });
+                    } else {
+                      renderPersonalFallback();
+                    }
+                  } else {
+                    const sharedDish = { ...dish, portionScale: getHouseholdPortionScale(dish, meal.type, 'main', false, mealPeople) };
+                    selectedDishes.push({ ...sharedDish, plannedServings: mealPeople.length });
+                    dayHtml += renderMealCard(sharedDish);
+                  }
                 } else {
                   renderPersonalFallback();
                 }
