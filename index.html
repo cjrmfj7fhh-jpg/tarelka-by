@@ -10690,12 +10690,18 @@
                 // Миграция проходит в той же очереди, что и пользовательские
                 // сохранения. Если тайм-аут чтения уже отпустил интерфейс,
                 // более позднее изменение всё равно запишется после миграции.
-                pantrySaveQueue = pantrySaveQueue.then(() => writePantryToCloud(payload)).then(ok => {
-                  if (settled) return;
-                  if (ok) pantryStorageMode = 'telegram';
-                  renderHomeInventory();
-                  finish();
-                });
+                pantrySaveQueue = pantrySaveQueue
+                  .catch(error => {
+                    console.warn('Предыдущая запись запасов завершилась ошибкой; продолжаем миграцию.', error);
+                    return false;
+                  })
+                  .then(() => writePantryToCloud(payload))
+                  .then(ok => {
+                    if (settled) return;
+                    if (ok) pantryStorageMode = 'telegram';
+                    renderHomeInventory();
+                    finish();
+                  });
               } else {
                 homeInventory = [];
                 pantryStorageMode = 'telegram-ready';
@@ -10725,11 +10731,17 @@
       }
       const cloud = telegramWebApp && telegramWebApp.CloudStorage;
       if (cloud && typeof cloud.setItem === 'function') {
-        pantrySaveQueue = pantrySaveQueue.then(() => writePantryToCloud(payload)).then(ok => {
-          pantryStorageMode = ok ? 'telegram' : (localSaved ? 'local' : 'session');
-          const statusElement = document.getElementById('pantryStorageStatus');
-          if (statusElement) statusElement.textContent = getHomeInventoryStorageStatus();
-        });
+        pantrySaveQueue = pantrySaveQueue
+          .catch(error => {
+            console.warn('Предыдущая запись запасов завершилась ошибкой; повторяем сохранение.', error);
+            return false;
+          })
+          .then(() => writePantryToCloud(payload))
+          .then(ok => {
+            pantryStorageMode = ok ? 'telegram' : (localSaved ? 'local' : 'session');
+            const statusElement = document.getElementById('pantryStorageStatus');
+            if (statusElement) statusElement.textContent = getHomeInventoryStorageStatus();
+          });
         return true;
       }
       pantryStorageMode = localSaved ? 'local' : 'session';
