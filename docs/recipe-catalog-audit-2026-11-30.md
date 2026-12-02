@@ -234,7 +234,7 @@ Added a user-facing diagnostic below an empty breakfast/dinner slot. It distingu
 - candidates excluded by disliked ingredients;
 - other cases where the variety planner cannot select a candidate.
 
-The message is explanatory only; it does not change eligibility, promote any recipe status, or present an unreviewed recipe as safe. The diagnostic currently applies to breakfast and dinner cards; the separate lunch/packed-lunch empty-state copy remains a follow-up item.
+The message is explanatory only; it does not change eligibility, promote any recipe status, or present an unreviewed recipe as safe. The diagnostic is shown for breakfast, dinner, home-lunch second courses and individual packed lunches. Shared lunch/soup fallback still needs a separate review because it has different family-composition and batch-cooking paths.
 
 ### Regression checks to perform in the app
 1. Adult with a nut allergy and no other constraints: empty slots should explain that candidates are withheld pending composition/allergen review, not claim that no nut-free food exists.
