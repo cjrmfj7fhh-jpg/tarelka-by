@@ -10576,7 +10576,8 @@
       finalForm: { name: '', messenger: 'Telegram', contact: '', agreement: false }
     };
 
-    // V1: запасы хранятся локально на этом устройстве. Не списываем их
+    // Основное хранилище в Telegram — CloudStorage; localStorage служит
+    // резервной копией на текущем устройстве. Не списываем запасы автоматически
     // при генерации меню или отметке товара как купленного.
     const PANTRY_STORAGE_KEY = 'tarelka.by.homeInventory.v1';
     let homeInventory = [];
@@ -10609,10 +10610,15 @@
         return false;
       }
     }
+    function getPantryPayloadByteLength(payload) {
+      if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(payload).length;
+      return unescape(encodeURIComponent(payload)).length;
+    }
     function writePantryToCloud(payload) {
       return new Promise(resolve => {
         const cloud = telegramWebApp && telegramWebApp.CloudStorage;
-        if (!cloud || typeof cloud.setItem !== 'function' || payload.length > 4096) { resolve(false); return; }
+        // Telegram CloudStorage ограничивает значение 4096 байтами, а не символами.
+        if (!cloud || typeof cloud.setItem !== 'function' || getPantryPayloadByteLength(payload) > 4096) { resolve(false); return; }
         let settled = false;
         const finish = ok => {
           if (settled) return;
