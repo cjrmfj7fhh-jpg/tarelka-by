@@ -10946,7 +10946,7 @@
         const row = document.querySelector('.shopping-check-item[data-shopping-item="' + index + '"] .shopping-check-copy');
         if (!row) return;
         const shown = item.unitKey === 'piece' ? Math.ceil(item.quantity) : item.quantity;
-        const covered = item.unitKey === 'piece' ? Math.floor(item.stockCovered) : item.stockCovered;
+        const covered = item.stockCovered;
         const amount = item.complete
           ? (item.purchaseQuantity > 0
               ? formatPantryNumber(shown) + ' ' + item.unit + ' · купить' + (item.stockCovered > 0 ? ' (дома есть ' + formatPantryNumber(covered) + ' ' + item.unit + ')' : '') + ' · черновой расчёт'
