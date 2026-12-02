@@ -10743,6 +10743,8 @@
               : 'Есть дома · ' + formatPantryNumber(covered) + ' ' + item.unit)
           : (item.requiredQuantity > 0 ? 'количество уточняется (часть данных известна); запас не вычтен' : 'количество уточняется; запас не вычтен');
         row.innerHTML = '<strong>' + escapeHtml(item.name) + '</strong> — ' + amount;
+        const checkbox = row.closest('.shopping-check-item')?.querySelector('.shopping-check-input');
+        if (checkbox) { checkbox.disabled = item.complete && item.purchaseQuantity <= 0; if (checkbox.disabled) checkbox.checked = false; }
       });
     }
     function formatPantryNumber(value) {
@@ -12917,7 +12919,7 @@
               const itemIndex = shoppingItemIndex++;
               return '<li class="shopping-check-item" data-shopping-item="' + itemIndex + '" style="list-style:none;margin:9px 0;line-height:1.45;">' +
                 '<label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">' +
-                '<input class="shopping-check-input" type="checkbox" aria-label="Отметить ' + item.name + ' купленным" style="margin:3px 0 0;accent-color:#596747;flex:0 0 auto;width:17px;height:17px;">' +
+                '<input class="shopping-check-input" type="checkbox" aria-label="Отметить ' + item.name + ' купленным" ' + (item.complete && item.purchaseQuantity <= 0 ? 'disabled' : '') + ' style="margin:3px 0 0;accent-color:#596747;flex:0 0 auto;width:17px;height:17px;">' +
                 '<span class="shopping-check-copy"><strong>' + item.name + '</strong> — ' + amount + '</span></label></li>';
             }).join('');
             return '<section style="margin:18px 0 12px;"><h3 style="font-size:15px;font-weight:700;margin:0 0 8px;color:#46533A;">' + category + '</h3><ul style="padding:0;margin:0;">' + rows + '</ul></section>';
@@ -12937,7 +12939,7 @@
             Продукты собраны из блюд, которые вошли в меню. Где есть числовая граммовка и число порций, показан предварительный пересчёт; неизвестные количества отмечены отдельно.
           </p>
           ${shoppingEntries.length ? '<div class="shopping-progress" style="margin:16px 0 8px;padding:12px 14px;background:#F3F0E8;border-radius:10px;">' +
-            '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px;font-weight:600;color:#34402D;"><span>Покупки</span><span id="shoppingProgressText">Куплено 0 из ' + shoppingItemIndex + '</span></div>' +
+            '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px;font-weight:600;color:#34402D;"><span>Покупки</span><span id="shoppingProgressText">Куплено 0 из ' + shoppingEntries.filter(item => !item.complete || item.purchaseQuantity > 0).length + '</span></div>' +
             '<div style="height:6px;margin-top:9px;background:#E1DED4;border-radius:99px;overflow:hidden;"><div id="shoppingProgressBar" style="height:100%;width:0%;background:#687653;border-radius:99px;transition:width .18s ease;"></div></div></div>' : ''}
           ${shoppingListHtml}
           ${shoppingQualityNote}
@@ -12951,7 +12953,7 @@
         if (!checkbox) return;
         const row = checkbox.closest('.shopping-check-item');
         if (row) row.classList.toggle('is-checked', checkbox.checked);
-        const checks = [...shoppingContainer.querySelectorAll('.shopping-check-input')];
+        const checks = [...shoppingContainer.querySelectorAll('.shopping-check-input:not(:disabled)')];
         const checkedCount = checks.filter(input => input.checked).length;
         const progressText = shoppingContainer.querySelector('#shoppingProgressText');
         const progressBar = shoppingContainer.querySelector('#shoppingProgressBar');
