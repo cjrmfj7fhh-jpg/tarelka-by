@@ -10746,6 +10746,15 @@
         const checkbox = row.closest('.shopping-check-item')?.querySelector('.shopping-check-input');
         if (checkbox) { checkbox.disabled = item.complete && item.purchaseQuantity <= 0; if (checkbox.disabled) checkbox.checked = false; }
       });
+      const shoppingContainer = document.getElementById('resultShopping');
+      if (shoppingContainer) {
+        const checks = [...shoppingContainer.querySelectorAll('.shopping-check-input:not(:disabled)')];
+        const checkedCount = checks.filter(input => input.checked).length;
+        const progressText = shoppingContainer.querySelector('#shoppingProgressText');
+        const progressBar = shoppingContainer.querySelector('#shoppingProgressBar');
+        if (progressText) progressText.textContent = 'Куплено ' + checkedCount + ' из ' + checks.length;
+        if (progressBar) progressBar.style.width = (checks.length ? checkedCount / checks.length * 100 : 0) + '%';
+      }
     }
     function formatPantryNumber(value) {
       const rounded = Math.round(Number(value) * 10) / 10;
