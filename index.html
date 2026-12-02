@@ -10733,6 +10733,7 @@
       const rows = homeInventory.map(item => `
         <div style="display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
           <div style="flex:1;min-width:0;"><strong>${escapeHtml(item.name)}</strong><div class="hint">${escapeHtml(String(item.quantity).replace('.',','))} ${unitLabel[item.unitKey]}</div></div>
+          <button type="button" onclick="editPantryItem('${escapeHtml(item.id)}')" style="border:1px solid var(--border);background:white;border-radius:9px;padding:8px;font-size:12px;">Изменить</button>
           <button type="button" onclick="consumePantryItem('${escapeHtml(item.id)}')" style="border:1px solid var(--border);background:white;border-radius:9px;padding:8px;font-size:12px;">− Использовано</button>
           <button type="button" onclick="removePantryItem('${escapeHtml(item.id)}')" aria-label="Удалить ${escapeHtml(item.name)}" style="border:1px solid var(--border);background:white;border-radius:9px;padding:8px;">×</button>
         </div>`).join('');
@@ -10781,12 +10782,26 @@
       const freshName=document.getElementById('pantryProductName');
       if(freshName) freshName.focus();
     }
+    function editPantryItem(id) {
+      const item = homeInventory.find(entry => entry.id === id);
+      if (!item) return;
+      const unitLabel = {mass_g:'г',volume_ml:'мл',piece:'шт.'}[item.unitKey];
+      const raw = prompt('Укажите новый остаток в ' + unitLabel + '. Для удаления введите 0.', String(item.quantity));
+      if (raw === null) return;
+      const amount = Number(String(raw).replace(',', '.'));
+      if (!Number.isFinite(amount) || amount < 0) { alert('Введите ноль или положительное количество.'); return; }
+      if (amount === 0) homeInventory = homeInventory.filter(entry => entry.id !== id);
+      else { item.quantity = amount; item.updatedAt = new Date().toISOString(); }
+      saveHomeInventory();
+      renderHomeInventory();
+      refreshShoppingInventoryLabels();
+    }
     function consumePantryItem(id) {
       const item = homeInventory.find(entry => entry.id === id);
       if (!item) return;
       const raw = prompt('Сколько использовано? Остаток: ' + item.quantity + ' ' + ({mass_g:'г',volume_ml:'мл',piece:'шт.'}[item.unitKey]));
       if (raw === null) return;
-      const amount = Number(raw);
+      const amount = Number(String(raw).replace(',', '.'));
       if (!Number.isFinite(amount) || amount <= 0) { alert('Введите положительное количество.'); return; }
       const parsed = pantryUnit(item.unit);
       const decrement = parsed ? amount * parsed.factor : amount;
