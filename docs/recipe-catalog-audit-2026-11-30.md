@@ -244,3 +244,17 @@ The message is explanatory only; it does not change eligibility, promote any rec
 5. No restrictions and no suitable recipe: show the generic no-candidate/variety explanation.
 
 No browser/app execution or automated test runner is available in this repository snapshot; these are manual regression scenarios, not claimed as passed.
+
+## Variety-picker fallback correction (2026-12-02)
+
+The weekly variety picker contained a mismatch between its comment and behavior: the comment said that a dish could repeat sooner than the preferred three-day gap when no spaced candidate remained, but the code returned `null`. This could create an empty meal slot despite the existence of a compatible candidate.
+
+Changed the fallback to reuse the pool of dishes not already assigned to the same eater(s) on that day when the three-day-gap pool is empty. This preserves the no-same-day-duplicate rule while treating the three-day gap as a preference rather than a hard exclusion. No allergy, intolerance, diet, dislike, or kitchen eligibility checks were changed.
+
+Manual regression scenarios:
+1. One compatible dish for the whole week: it may repeat on different days rather than leave later slots empty.
+2. Two compatible dishes: prefer spacing by at least three days, but use an earlier repeat only when necessary.
+3. Same dish already assigned to that person earlier in the same day: do not assign it again to another meal slot.
+4. Person with allergies: only dishes already admitted by the existing conservative compatibility checks can enter the picker.
+
+No automated tests or in-app execution were available; scenarios are not claimed as passed.
