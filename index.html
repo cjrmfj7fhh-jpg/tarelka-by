@@ -10594,7 +10594,7 @@
         typeof item.productKey === 'string' && Number.isFinite(Number(item.quantity)) &&
         Number(item.quantity) > 0 && ['mass_g','volume_ml','piece'].includes(item.unitKey) &&
         typeof item.unit === 'string'
-      ).map(item => ({...item, productKey:normalizePantryProduct(item.name), quantity:Number(item.quantity)}));
+      ).map(item => ({...item, productKey:normalizePantryProduct(item.name), quantity:Number(item.quantity), unit:({mass_g:'г',volume_ml:'мл',piece:'шт.'})[item.unitKey]}));
     }
     function loadLocalHomeInventory() {
       try {
