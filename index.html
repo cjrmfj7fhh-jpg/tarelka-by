@@ -12956,7 +12956,7 @@
           .replace(/[.,;:]+/g, '').replace(/\s+/g, ' ').trim();
         const canonicalName = shoppingProduceAliases[normalizedName] || shoppingProductAliases[normalizedName] || normalizedName;
         const displayAliases = shoppingProduceAliases[normalizedName] ? canonicalName :
-          (shoppingProductAliases[normalizedName] ? 'Яйца' : displayName);
+          (shoppingProductAliases[normalizedName] ? (canonicalName === 'яйца' ? 'Яйца' : canonicalName) : displayName);
         return { key: canonicalName, displayName: displayAliases };
       };
       selectedDishes.forEach(dish => {
