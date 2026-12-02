@@ -11756,6 +11756,10 @@
       const components = [{
         ...composition.base,
         portionScale: averageScale(persons.map(person => person.id)),
+        personPortionScales: persons.map(person => ({
+          label: getPersonLabel(person),
+          scale: scaleByPerson.get(person.id) || 1
+        })),
         plannedServings: multiplier * persons.length,
         componentType: 'base',
         personLabels: []
@@ -11776,6 +11780,10 @@
         components.push({
           ...group.dish,
           portionScale: averageScale(group.personIds),
+          personPortionScales: group.personIds.map((personId, index) => ({
+            label: group.people[index],
+            scale: scaleByPerson.get(personId) || 1
+          })),
           plannedServings: multiplier * group.people.length,
           componentType: 'addOn',
           personLabels: group.people
@@ -12451,6 +12459,28 @@
         : null;
     }
 
+    // Показываем каждому участнику его фактический расчётный масштаб порции.
+    // Это только отображение: закупка по-прежнему использует средний масштаб × число порций,
+    // математически равный сумме индивидуальных масштабов.
+    function formatPersonPortionBreakdown(dish) {
+      const portions = Array.isArray(dish?.personPortionScales) ? dish.personPortionScales : [];
+      if (portions.length < 2) return '';
+      const rows = portions.map(personPortion => {
+        const estimate = getDishNutritionEstimate({
+          ...dish,
+          portionScale: Number(personPortion.scale) || 1,
+          personPortionScales: []
+        });
+        if (!estimate) return '<div>' + escapeHtml(personPortion.label) + ' — КБЖУ и вес уточняются</div>';
+        const macros = estimate.protein === null
+          ? ''
+          : ' · Б ' + estimate.protein + ' г · Ж ' + estimate.fat + ' г · У ' + estimate.carbs + ' г';
+        return '<div><strong>' + escapeHtml(personPortion.label) + '</strong> — ' +
+          estimate.calories + ' ккал · ' + estimate.weight + ' г' + macros + '</div>';
+      }).join('');
+      return '<div class="hint" style="margin-top:7px;line-height:1.55;"><strong>Порции по участникам:</strong>' + rows + '</div>';
+    }
+
     function formatDishNutrition(estimate, plannedServings = 1) {
       if (!estimate) return '<div class="nutrition-detail">Калорийность и вес порции уточняются</div>';
       const status = estimate.nutritionStatus === 'verified' ? '' : '<span class="nutrition-estimate">оценка</span>';
@@ -12748,7 +12778,8 @@
                 const image = typeof dish.image === 'string' ? dish.image : '';
                 return '<article class="menu-dish-card">' + (image ? '<img class="menu-dish-image" src="' + image + '" alt="" loading="lazy">' : '<div class="menu-dish-image menu-dish-placeholder" aria-hidden="true">🍽️</div>') +
                   '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + label + '</span><span class="meal-group-label">' + (isHomeLunch ? 'Обед дома' : 'Ланч-бокс') + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
-                  '<div class="menu-item-name">' + dish.name + '</div>' + formatDishAllergenAdaptationNote(dish) + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, nutritionServings) + '</div></div></article>';
+                  '<div class="menu-item-name">' + dish.name + '</div>' + formatDishAllergenAdaptationNote(dish) + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, nutritionServings) +
+                  formatPersonPortionBreakdown(dish) + '</div></div></article>';
               };
               if (!lunchPeople.length) return;
               if (isHomeLunch) {
@@ -12775,7 +12806,14 @@
                     dayHtml += renderLunchDish(component, (component.componentType === 'base' ? 'Второе · общая основа' : 'Добавка') + batchLabel, component.componentType === 'addOn' ? component.personLabels.join(', ') : '');
                   });
                   else {
-                    const shared = { ...main, portionScale: getHouseholdPortionScale(main, 'lunch', 'main', Boolean(soup), lunchPeople) };
+                    const shared = {
+                      ...main,
+                      portionScale: getHouseholdPortionScale(main, 'lunch', 'main', Boolean(soup), lunchPeople),
+                      personPortionScales: lunchPeople.map(person => ({
+                        label: getPersonLabel(person),
+                        scale: getAdaptivePortionScale(main, person, 'lunch', 'main', Boolean(soup))
+                      }))
+                    };
                     selectedDishes.push({ ...shared, plannedServings });
                     dayHtml += renderLunchDish(shared, 'Второе' + batchLabel);
                   }
@@ -12814,7 +12852,15 @@
                     });
                   } else {
                     const scale = getHouseholdPortionScale(soup.soup, 'lunch', 'soup', true, lunchPeople);
-                    dayHtml += renderLunchDish({ ...soup.soup, portionScale: scale }, 'Первое');
+                    const sharedSoup = {
+                      ...soup.soup,
+                      portionScale: scale,
+                      personPortionScales: lunchPeople.map(person => ({
+                        label: getPersonLabel(person),
+                        scale: getAdaptivePortionScale(soup.soup, person, 'lunch', 'soup', true)
+                      }))
+                    };
+                    dayHtml += renderLunchDish(sharedSoup, 'Первое');
                     if (addBatchToShopping) selectedDishes.push({ ...soup.soup, portionScale: scale, plannedServings: lunchPeople.length * batchServings });
                   }
                   if (addBatchToShopping) addedSoupBatches.add(batchKey);
@@ -12864,7 +12910,7 @@
                 '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + mealLabels[meal.type] + '</span><span class="meal-group-label">' + meal.group + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
                 '<div class="menu-item-name">' + dish.name + '</div>' + formatDishAllergenAdaptationNote(dish) + formatDishPreparation(dish) +
                 '<div class="menu-item-cal">' + formatDishNutrition(nutritionEstimate, count) +
-                '</div></div></article>';
+                formatPersonPortionBreakdown(dish) + '</div></div></article>';
             };
             if (meal.group === 'Общий') {
               const mealCandidatePool = getMealCandidates(compatible, meal.type);
@@ -12929,7 +12975,14 @@
                       renderPersonalFallback();
                     }
                   } else {
-                    const sharedDish = { ...dish, portionScale: getHouseholdPortionScale(dish, meal.type, 'main', false, mealPeople) };
+                    const sharedDish = {
+                      ...dish,
+                      portionScale: getHouseholdPortionScale(dish, meal.type, 'main', false, mealPeople),
+                      personPortionScales: mealPeople.map(person => ({
+                        label: getPersonLabel(person),
+                        scale: getAdaptivePortionScale(dish, person, meal.type, 'main', false)
+                      }))
+                    };
                     selectedDishes.push({ ...sharedDish, plannedServings: mealPeople.length });
                     dayHtml += renderMealCard(sharedDish);
                   }
