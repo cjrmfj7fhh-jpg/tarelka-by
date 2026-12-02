@@ -10783,7 +10783,7 @@
       const quantityInput = document.getElementById('pantryProductQuantity');
       const unitInput = document.getElementById('pantryProductUnit');
       const name = nameInput?.value.trim();
-      const quantity = Number(quantityInput?.value);
+      const quantity = Number(String(quantityInput?.value ?? '').trim().replace(',', '.'));
       const unit = pantryUnit(unitInput?.value);
       if (!name || !Number.isFinite(quantity) || quantity <= 0 || !unit) {
         alert('Укажите продукт, положительное количество и единицу измерения.');
