@@ -10581,6 +10581,7 @@
     const PANTRY_STORAGE_KEY = 'tarelka.by.homeInventory.v1';
     let homeInventory = [];
     let pantryStorageMode = 'session';
+    let currentShoppingEntries = [];
     function loadHomeInventory() {
       try {
         const raw = window.localStorage ? localStorage.getItem(PANTRY_STORAGE_KEY) : null;
@@ -10615,7 +10616,7 @@
       }
     }
     function normalizePantryProduct(name) {
-      const value = String(name || '').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[.,;:]+/g,'').replace(/\\s+/g,' ');
+      const value = String(name || '').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[.,;:]+/g,'').replace(/\s+/g,' ');
       const aliases = {
         'яйцо':'яйца','яйцо куриное':'яйца','яйца куриные':'яйца',
         'помидоры':'помидор','томаты':'помидор','огурцы':'огурец',
@@ -10694,6 +10695,7 @@
       }
       saveHomeInventory();
       renderHomeInventory();
+      refreshShoppingInventoryLabels();
       const freshName=document.getElementById('pantryProductName');
       if(freshName) freshName.focus();
     }
@@ -10711,11 +10713,41 @@
       if (item.quantity <= 0) homeInventory = homeInventory.filter(entry => entry.id !== id);
       saveHomeInventory();
       renderHomeInventory();
+      refreshShoppingInventoryLabels();
     }
     function removePantryItem(id) {
       homeInventory = homeInventory.filter(item => item.id !== id);
       saveHomeInventory();
       renderHomeInventory();
+      refreshShoppingInventoryLabels();
+    }
+    function refreshShoppingInventoryLabels() {
+      currentShoppingEntries.forEach((item, index) => {
+        item.stockCovered = 0;
+        item.purchaseQuantity = item.requiredQuantity;
+        if (item.complete && item.unitKey) {
+          const key = normalizePantryProduct(item.name);
+          const available = homeInventory.filter(entry => entry.productKey === key && entry.unitKey === item.unitKey)
+            .reduce((sum, entry) => sum + entry.quantity, 0);
+          item.stockCovered = Math.min(item.requiredQuantity, available);
+          item.purchaseQuantity = Math.max(0, item.requiredQuantity - item.stockCovered);
+        }
+        item.quantity = item.purchaseQuantity;
+        const row = document.querySelector('.shopping-check-item[data-shopping-item="' + index + '"] .shopping-check-copy');
+        if (!row) return;
+        const shown = item.unitKey === 'piece' ? Math.ceil(item.quantity) : item.quantity;
+        const covered = item.unitKey === 'piece' ? Math.floor(item.stockCovered) : item.stockCovered;
+        const amount = item.complete
+          ? (item.purchaseQuantity > 0
+              ? formatPantryNumber(shown) + ' ' + item.unit + ' · купить' + (item.stockCovered > 0 ? ' (дома есть ' + formatPantryNumber(covered) + ' ' + item.unit + ')' : '') + ' · черновой расчёт'
+              : 'Есть дома · ' + formatPantryNumber(covered) + ' ' + item.unit)
+          : (item.requiredQuantity > 0 ? 'количество уточняется (часть данных известна); запас не вычтен' : 'количество уточняется; запас не вычтен');
+        row.innerHTML = '<strong>' + escapeHtml(item.name) + '</strong> — ' + amount;
+      });
+    }
+    function formatPantryNumber(value) {
+      const rounded = Math.round(Number(value) * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace('.', ',');
     }
     loadHomeInventory();
 
@@ -12843,6 +12875,7 @@
         item.purchaseQuantity = Math.max(0, item.requiredQuantity - item.stockCovered);
         item.quantity = item.purchaseQuantity;
       });
+      currentShoppingEntries = shoppingEntries;
       const shoppingCategoryRules = [
         { name:'Овощи и зелень', test:/картоф|лук|морков|перец|помидор|томат свеж|огур|броккол|капуст|кабач|баклаж|свекл|тыкв|чеснок|шпинат|салат|гриб|укроп|петруш|кинз|авокадо|оливк/ },
         { name:'Фрукты и ягоды', test:/банан|апельсин|яблок|груш|мандарин|киви|лимон|персик|нектарин|виноград|клубник|малин|черник|смородин|вишн|ягод/ },
