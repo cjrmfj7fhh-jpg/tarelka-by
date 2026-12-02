@@ -11711,11 +11711,8 @@
           return isDishCompatibleWithPerson(addOnDish, person) &&
             !dishContainsDislikedIngredient(addOnDish, person);
         });
-        const requestedAddOns = composition.addOns.filter(addOn =>
-          (Array.isArray(addOn.personIds) && addOn.personIds.includes(person.id)) ||
-          (Array.isArray(addOn.eligibleDietTypes) && addOn.eligibleDietTypes.includes(person.dietType))
-        );
-        if (requestedAddOns.length !== allowedAddOns.length) return null;
+        // Неподходящая персональная добавка не должна лишать человека
+        // безопасной общей основы: оставляем только прошедшие все проверки добавки.
         personAddOns.push({ personId: person.id, addOns: allowedAddOns });
       }
 
