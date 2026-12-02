@@ -12642,15 +12642,17 @@
             const value = String(raw || '').toLocaleLowerCase('ru').trim().replace(/ё/g, 'е');
             const units = {
               'г':'mass_g','гр':'mass_g','грамм':'mass_g','грамма':'mass_g','граммов':'mass_g',
-              'кг':'mass_kg','килограмм':'mass_kg','килограмма':'mass_kg',
+              'кг':'mass_g','килограмм':'mass_g','килограмма':'mass_g',
               'мл':'volume_ml','миллилитр':'volume_ml','миллилитра':'volume_ml',
-              'л':'volume_l','литр':'volume_l','литра':'volume_l',
+              'л':'volume_ml','литр':'volume_ml','литра':'volume_ml',
               'шт.':'piece','шт':'piece','штука':'piece','штуки':'piece','штук':'piece'
             };
             const key = units[value] || value;
-            const factors = { mass_g:1, mass_kg:1000, volume_ml:1, volume_l:1000, piece:1 };
-            const display = { mass_g:'г', mass_kg:'кг', volume_ml:'мл', volume_l:'л', piece:'шт.' };
-            return { key, factor:factors[key] || 1, display:display[key] || raw };
+            const factors = { mass_g:1, volume_ml:1, piece:1 };
+            const display = { mass_g:'г', volume_ml:'мл', piece:'шт.' };
+            const factor = ['кг','килограмм','килограмма'].includes(value) ? 1000 :
+              (['л','литр','литра'].includes(value) ? 1000 : (factors[key] || 1));
+            return { key, factor, display:display[key] || raw };
           };
           if (knownQuantity) {
             const normalizedUnit = normalizeUnit(unit);
