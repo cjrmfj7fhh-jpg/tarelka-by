@@ -12385,7 +12385,7 @@
                       dayHtml += renderLunchDish(adapted, 'Второе', getPersonLabel(person));
                     } else {
                       dayCaloriesComplete = false;
-                      dayHtml += renderLunchDish(null, 'Второе · ' + getPersonLabel(person));
+                      dayHtml += renderLunchDish(null, 'Второе', getPersonLabel(person));
                     }
                   });
                 }
@@ -12419,7 +12419,12 @@
                     const adapted = { ...dish, portionScale: getAdaptivePortionScale(dish, person, 'lunch', 'main', false) };
                     selectedDishes.push({ ...adapted, plannedServings: 1 });
                     dayHtml += renderLunchDish(adapted, 'Ланч-бокс', getPersonLabel(person));
-                  } else { dayCaloriesComplete = false; dayHtml += '<div class="menu-item"><span class="menu-item-name">' + escapeHtml(getPersonLabel(person)) + ' — подходящего блюда для ланч-бокса пока нет</span></div>'; }
+                  } else {
+                    dayCaloriesComplete = false;
+                    const diagnostic = getPersonMealAvailabilityNote(person, 'lunch');
+                    dayHtml += '<div class="menu-item"><span class="menu-item-name">' + escapeHtml(getPersonLabel(person)) + ' — подходящего блюда для ланч-бокса пока нет</span></div>' +
+                      (diagnostic ? '<p class="hint" style="margin:4px 0 12px 0;">' + escapeHtml(diagnostic) + '</p>' : '');
+                  }
                 });
               }
               return;
