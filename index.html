@@ -10878,10 +10878,15 @@
         return;
       }
       const productKey = normalizePantryProduct(name);
-      const existing = homeInventory.find(item => item.productKey === productKey && item.unitKey === unit.key);
-      if (existing) {
-        existing.quantity += quantity * unit.factor;
+      const matchingItems = homeInventory.filter(item => item.productKey === productKey && item.unitKey === unit.key);
+      if (matchingItems.length) {
+        const existing = matchingItems[0];
+        existing.quantity = matchingItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + quantity * unit.factor;
         existing.updatedAt = new Date().toISOString();
+        // Убираем дубли одного продукта и размерности, которые могли попасть
+        // в шкафчик из старой или вручную отредактированной резервной копии.
+        const duplicateIds = new Set(matchingItems.slice(1).map(item => item.id));
+        homeInventory = homeInventory.filter(item => !duplicateIds.has(item.id));
       } else {
         homeInventory.push({
           id:'pantry-' + Date.now() + '-' + Math.random().toString(36).slice(2,8),
