@@ -12099,6 +12099,53 @@
       );
     }
 
+    function getPersonMealAvailabilityNote(person, mealType) {
+      if (!person) return '';
+      const catalogCandidates = getMealCandidates(allDishes, mealType);
+      if (!catalogCandidates.length) return 'В каталоге пока нет карточек этого типа приёма пищи.';
+
+      const kitchenCandidates = catalogCandidates.filter(isDishCompatibleWithKitchen);
+      if (!kitchenCandidates.length) {
+        return 'Причина: имеющиеся карточки не совпадают с выбранной техникой или способом приготовления.';
+      }
+
+      const dietCandidates = kitchenCandidates.filter(dish => {
+        const tags = dish.tags || [];
+        if (person.dietType === 'vegan') return tags.includes('vegan');
+        if (person.dietType === 'vegetarian') return tags.includes('vegetarian') || tags.includes('vegan');
+        if (person.dietType === 'fish') return ['fish', 'seafood', 'vegetarian', 'vegan'].some(tag => tags.includes(tag));
+        return true;
+      });
+      if (!dietCandidates.length) {
+        return 'Причина: нет карточек, соответствующих выбранному типу питания и настройкам кухни.';
+      }
+
+      const reviewBlocked = dietCandidates.filter(dish => {
+        const assessment = getDishAllergenAssessment(dish, person);
+        return assessment.status === 'blocked' && [
+          'unverified_allergen_adaptation',
+          'unverified_composition',
+          'unverified_intolerance_composition',
+          'linked_product_allergen_unknown',
+          'linked_product_may_contain_allergen',
+          'linked_product_contains_allergen',
+          'linked_product_label_unverified',
+          'linked_product_label_unverified_for_intolerance',
+          'unresolved_linked_product',
+          'missing_ingredient_list'
+        ].includes(assessment.reason);
+      }).length;
+      const dislikeBlocked = dietCandidates.filter(dish => dishContainsDislikedIngredient(dish, person)).length;
+
+      if (reviewBlocked) {
+        return reviewBlocked + ' вариантов не показаны: их состав или аллергенная проверка ещё не подтверждены. Мы не считаем такие блюда безопасными и не подставляем их автоматически.';
+      }
+      if (dislikeBlocked) {
+        return dislikeBlocked + ' вариантов исключены из-за отмеченных нелюбимых ингредиентов.';
+      }
+      return 'Подходящий вариант не найден после проверки ограничений и разнообразия меню.';
+    }
+
     function buildSoupSchedule(soups) {
       const frequency = state.planning?.soupFrequency || '2-3';
       const targetDays = { daily: 7, alternate: 4, '2-3': 3, weekly: 1, never: 0 }[frequency] ?? 3;
@@ -12390,9 +12437,11 @@
                 const reason = hasRestrictions
                   ? 'Нет рецепта с подтверждённым составом для указанных ограничений'
                   : 'Подходящего рецепта пока нет';
+                const diagnostic = person ? getPersonMealAvailabilityNote(person, meal.type) : '';
                 return '<div class="menu-item"><span class="menu-item-name">' +
                   (personLabel ? escapeHtml(personLabel) + ' — ' : '') + mealLabels[meal.type] +
-                  ': ' + reason + '</span><span class="menu-item-cal">Нужна проверка состава рецептов</span></div>';
+                  ': ' + reason + '</span><span class="menu-item-cal">Нужна проверка состава рецептов</span></div>' +
+                  (diagnostic ? '<p class="hint" style="margin:4px 0 12px 0;">' + escapeHtml(diagnostic) + '</p>' : '');
               }
               const nutritionEstimate = getDishNutritionEstimate(dish);
               if (nutritionEstimate === null) dayCaloriesComplete = false;
