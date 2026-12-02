@@ -280,3 +280,17 @@ This does not relax allergy checks, promote any recipe status, infer ingredients
 6. If no shared composition is valid, the existing personal fallback remains available.
 
 No browser execution or automated test runner has been run; these are regression scenarios for the next app test, not claimed as passed.
+
+## Follow-up: shared composition coverage and lunch diagnostics (2026-12-02)
+
+A fresh catalog scan found no current `familyComposition` definitions in the 126 `allDishes` records. The shared breakfast/dinner integration above therefore prepares the planner to handle explicitly authored compositions, but it does not create any compositions or change current menu output until a recipe has a reviewed, explicit base and add-ons. No composition data has been fabricated.
+
+A second review found two gaps in the empty-slot diagnostics added earlier: the individual home-lunch fallback passed the eater's name as part of the course label rather than as the person label, and the packed-lunch empty state did not render the diagnostic. Corrected both call sites so those empty lunch slots can show the same explanation of allergy/intolerance review, dislikes, diet or kitchen compatibility as other personal meal slots. This is explanatory only and does not change recipe eligibility.
+
+Manual regression scenarios:
+1. An adult with a milk allergy and no reviewed lunch candidate receives the review-status explanation under an empty home-lunch second-course slot.
+2. An adult with a disliked ingredient and no alternative receives the dislike explanation in the same slot.
+3. An adult with an empty packed-lunch slot sees the diagnostic rather than only a generic no-recipe message.
+4. A household without any `familyComposition` records continues using ordinary shared or personal meal selection; no inferred composition appears.
+
+No browser execution or automated test runner has been run; scenarios remain to be tested in the Telegram app.
