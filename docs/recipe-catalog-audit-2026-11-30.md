@@ -258,3 +258,25 @@ Manual regression scenarios:
 4. Person with allergies: only dishes already admitted by the existing conservative compatibility checks can enter the picker.
 
 No automated tests or in-app execution were available; scenarios are not claimed as passed.
+
+## Shared-meal family-composition integration (2026-12-02)
+
+Code review found that the explicit family-composition mechanism (shared base plus person-specific add-ons) was wired into home-lunch selection, but shared breakfast and dinner still filtered only the parent recipe as one identical dish for every person. As a result, a valid explicit composition could not be selected for those shared meals when the household had different diets or ingredient preferences.
+
+Updated shared breakfast/dinner candidate filtering to:
+- use `buildFamilyComposition(dish, mealPeople)` for recipes that explicitly define a family composition;
+- continue requiring every participant to pass allergy/intolerance and dislike checks for ordinary shared recipes;
+- render and add the shared base and assigned add-ons as separate menu/shopping components;
+- retain individual-meal fallback if composition validation unexpectedly fails.
+
+This does not relax allergy checks, promote any recipe status, infer ingredients, or allow an unreviewed component. The base must pass for every participant; each add-on must pass for its assigned person. Ordinary recipes retain the previous all-eaters compatibility requirement.
+
+### Manual regression scenarios
+1. Two adults with different diet types and a recipe with an explicit compatible base plus a diet-specific add-on: shared breakfast/dinner can show the common base and the correct add-on for the intended person(s).
+2. One participant has an allergy to an ingredient in the base: the composition is rejected for the shared group; it must not be rescued by an add-on.
+3. One participant dislikes an ingredient in another person's add-on: that ingredient does not block the other person's separately assigned add-on, provided the base is compatible and the disliked ingredient is not shared.
+4. An assigned add-on has an unresolved allergen status or incompatible ingredient: the composition is rejected; no automatic safety bypass occurs.
+5. A recipe without `familyComposition` still requires the entire shared group to pass its ordinary allergy/intolerance and dislike checks.
+6. If no shared composition is valid, the existing personal fallback remains available.
+
+No browser execution or automated test runner has been run; these are regression scenarios for the next app test, not claimed as passed.
