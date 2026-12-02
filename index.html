@@ -12844,8 +12844,11 @@
                   if (soupComponents) {
                     soupComponents.forEach(component => {
                       if (addBatchToShopping) selectedDishes.push(component);
+                      const dailyComponentServings = component.componentType === 'addOn'
+                        ? component.personLabels.length
+                        : lunchPeople.length;
                       dayHtml += renderLunchDish(
-                        component,
+                        { ...component, plannedServings: dailyComponentServings },
                         component.componentType === 'base' ? 'Первое · общая основа' : 'Добавка',
                         component.componentType === 'addOn' ? component.personLabels.join(', ') : ''
                       );
@@ -12858,7 +12861,8 @@
                       personPortionScales: lunchPeople.map(person => ({
                         label: getPersonLabel(person),
                         scale: getAdaptivePortionScale(soup.soup, person, 'lunch', 'soup', true)
-                      }))
+                      })),
+                      plannedServings: lunchPeople.length
                     };
                     dayHtml += renderLunchDish(sharedSoup, 'Первое');
                     if (addBatchToShopping) selectedDishes.push({ ...soup.soup, portionScale: scale, plannedServings: lunchPeople.length * batchServings });
