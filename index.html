@@ -10682,7 +10682,8 @@
       if (cloud && typeof cloud.setItem === 'function') {
         pantrySaveQueue = pantrySaveQueue.then(() => writePantryToCloud(payload)).then(ok => {
           pantryStorageMode = ok ? 'telegram' : (localSaved ? 'local' : 'session');
-          renderHomeInventory();
+          const statusElement = document.getElementById('pantryStorageStatus');
+          if (statusElement) statusElement.textContent = getHomeInventoryStorageStatus();
         });
         return true;
       }
@@ -10715,17 +10716,20 @@
       const factor = ['кг','килограмм','килограмма','л','литр','литра'].includes(value) ? 1000 : 1;
       return {key, factor, display:key === 'mass_g' ? 'г' : key === 'volume_ml' ? 'мл' : 'шт.'};
     }
-    function renderHomeInventory() {
-      const container = document.getElementById('resultPantry');
-      if (!container) return;
-      const unitLabel = {mass_g:'г',volume_ml:'мл',piece:'шт.'};
-      const status = pantryStorageMode === 'telegram'
+    function getHomeInventoryStorageStatus() {
+      return pantryStorageMode === 'telegram'
         ? 'Сохраняется в Telegram CloudStorage. Синхронизация привязана к вашему Telegram-аккаунту.'
         : pantryStorageMode === 'telegram-ready'
           ? 'Telegram CloudStorage доступно. Добавленные запасы будут сохраняться в вашем Telegram-аккаунте.'
           : pantryStorageMode === 'local'
-          ? 'Сохраняется на этом устройстве в браузере. Если открыть приложение на другом устройстве, локальная копия там не появится.'
-          : 'Не удалось сохранить данные постоянно: сейчас запасы доступны только в этой сессии.';
+            ? 'Сохраняется на этом устройстве в браузере. Если открыть приложение на другом устройстве, локальная копия там не появится.'
+            : 'Не удалось сохранить данные постоянно: сейчас запасы доступны только в этой сессии.';
+    }
+    function renderHomeInventory() {
+      const container = document.getElementById('resultPantry');
+      if (!container) return;
+      const unitLabel = {mass_g:'г',volume_ml:'мл',piece:'шт.'};
+      const status = getHomeInventoryStorageStatus();
       const rows = homeInventory.map(item => `
         <div style="display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
           <div style="flex:1;min-width:0;"><strong>${escapeHtml(item.name)}</strong><div class="hint">${escapeHtml(String(item.quantity).replace('.',','))} ${unitLabel[item.unitKey]}</div></div>
@@ -10746,7 +10750,7 @@
           <h3 style="margin:0 0 8px;font-size:16px;">Что есть дома</h3>
           ${rows || '<p class="hint">Пока запасов нет. Добавьте продукты, которые уже есть дома.</p>'}
         </div>
-        <p class="hint" style="margin:12px 2px;">${status}</p>`;
+        <p id="pantryStorageStatus" class="hint" style="margin:12px 2px;">${status}</p>`;
     }
     function addPantryItem() {
       const nameInput = document.getElementById('pantryProductName');
