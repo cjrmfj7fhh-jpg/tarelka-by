@@ -10612,7 +10612,7 @@
     function writePantryToCloud(payload) {
       return new Promise(resolve => {
         const cloud = telegramWebApp && telegramWebApp.CloudStorage;
-        if (!cloud || typeof cloud.setItem !== 'function') { resolve(false); return; }
+        if (!cloud || typeof cloud.setItem !== 'function' || payload.length > 4096) { resolve(false); return; }
         try {
           cloud.setItem(PANTRY_CLOUD_KEY, payload, (error, success) => resolve(!error && success !== false));
         } catch (error) {
