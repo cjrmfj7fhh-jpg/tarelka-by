@@ -309,3 +309,18 @@ Manual regression scenarios:
 5. Ordinary shared and personal dishes without a component serving count retain their previous display behaviour.
 
 No browser execution or automated tests have been run; these scenarios remain to be checked in the app.
+
+## Follow-up: mixed metric units in shopping aggregation (2026-12-02)
+
+The shopping-list aggregator previously treated grams and kilograms as different unit keys, and likewise millilitres and litres. Although it multiplied kilogram/litre values into base units, the differing keys caused the same ingredient to be marked as incomplete when recipes used different metric scales.
+
+Updated unit normalization so mass quantities aggregate in grams and volume quantities aggregate in millilitres. Kilogram and litre inputs are converted by a factor of 1000; display units are consistently g/ml. Piece counts remain a separate dimension. Produce conversion to estimated whole-piece counts continues to use the existing average edible-weight table.
+
+Manual regression scenarios:
+1. The same ingredient listed as 250 g and 0.5 kg aggregates to 750 g.
+2. The same liquid listed as 200 ml and 0.5 l aggregates to 700 ml.
+3. Piece quantities remain separate from mass/volume quantities.
+4. Incompatible dimensions (for example, grams and millilitres for the same canonical product) remain flagged for clarification rather than silently converted.
+5. Produce mass quantities still convert to approximate whole-piece counts using the existing table.
+
+The current shopping-list implementation has no integrated home-inventory/pantry model yet. Purchase checkboxes only mark items in the rendered list; they do not deduct household stock or persist a purchased/consumed state. No stock subtraction has been added in this change. No automated/browser tests have been run.
