@@ -10855,8 +10855,30 @@
         }
         const ids = new Set(restored.map(item => item.id));
         if (ids.size !== restored.length) throw new Error('В файле обнаружены повторяющиеся идентификаторы.');
-        if (!confirm('Восстановить ' + restored.length + ' позиций? Текущий список домашних запасов будет полностью заменён.')) return;
-        homeInventory = restored.map(item => ({...item, updatedAt:item.updatedAt || new Date().toISOString()}));
+        // После проверки ID объединяем повторные записи одного продукта и размерности.
+        // Массу, объём и штуки между собой не смешиваем.
+        const mergedByProduct = new Map();
+        restored.forEach(item => {
+          const key = item.productKey + '::' + item.unitKey;
+          const existing = mergedByProduct.get(key);
+          if (!existing) {
+            mergedByProduct.set(key, {...item, updatedAt:item.updatedAt || new Date().toISOString()});
+            return;
+          }
+          const total = existing.quantity + item.quantity;
+          if (!Number.isFinite(total) || total > 100000000) {
+            throw new Error('Суммарное количество повторяющихся позиций превышает допустимый предел. Текущие запасы не изменены.');
+          }
+          const existingTime = Date.parse(existing.updatedAt || '');
+          const itemTime = Date.parse(item.updatedAt || '');
+          existing.quantity = total;
+          if (Number.isFinite(itemTime) && (!Number.isFinite(existingTime) || itemTime > existingTime)) {
+            existing.updatedAt = item.updatedAt;
+          }
+        });
+        const normalizedRestored = Array.from(mergedByProduct.values());
+        if (!confirm('Восстановить ' + normalizedRestored.length + ' позиций? Повторяющиеся продукты одной размерности будут объединены. Текущий список домашних запасов будет полностью заменён.')) return;
+        homeInventory = normalizedRestored;
         saveHomeInventory();
         renderHomeInventory();
         refreshShoppingInventoryLabels();
