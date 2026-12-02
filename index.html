@@ -11164,8 +11164,20 @@
     }
 
     function toggleMeal(mealId, el) {
-      if (state.meals.includes(mealId)) { state.meals = state.meals.filter(id => id !== mealId); el.classList.remove('selected'); }
-      else { state.meals.push(mealId); el.classList.add('selected'); }
+      const dinnerOptions = ['self-dinner', 'family-dinner'];
+      if (state.meals.includes(mealId)) {
+        state.meals = state.meals.filter(id => id !== mealId);
+        el.classList.remove('selected');
+      } else {
+        // Dinner modes are alternatives: selecting one must replace the other.
+        if (dinnerOptions.includes(mealId)) {
+          state.meals = state.meals.filter(id => !dinnerOptions.includes(id));
+          const group = el.closest('.meal-group');
+          if (group) group.querySelectorAll('.meal-option').forEach(option => option.classList.remove('selected'));
+        }
+        state.meals.push(mealId);
+        el.classList.add('selected');
+      }
       validateNextBtn();
     }
 
