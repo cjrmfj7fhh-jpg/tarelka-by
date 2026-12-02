@@ -10652,7 +10652,7 @@
                 });
               } else {
                 homeInventory = [];
-                pantryStorageMode = 'telegram';
+                pantryStorageMode = 'telegram-ready';
                 resolve();
               }
               return;
@@ -10721,7 +10721,9 @@
       const unitLabel = {mass_g:'г',volume_ml:'мл',piece:'шт.'};
       const status = pantryStorageMode === 'telegram'
         ? 'Сохраняется в Telegram CloudStorage. Синхронизация привязана к вашему Telegram-аккаунту.'
-        : pantryStorageMode === 'local'
+        : pantryStorageMode === 'telegram-ready'
+          ? 'Telegram CloudStorage доступно. Добавленные запасы будут сохраняться в вашем Telegram-аккаунте.'
+          : pantryStorageMode === 'local'
           ? 'Сохраняется на этом устройстве в браузере. Если открыть приложение на другом устройстве, локальная копия там не появится.'
           : 'Не удалось сохранить данные постоянно: сейчас запасы доступны только в этой сессии.';
       const rows = homeInventory.map(item => `
