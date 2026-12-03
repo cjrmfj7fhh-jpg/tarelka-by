@@ -436,6 +436,19 @@
     .menu-dish-content { min-width: 0; padding: 3px 5px 3px 0; }
     .dish-preparation { margin: 4px 0 7px; color: #777568; font-size: 11px; line-height: 1.4; }
     .dish-recipe-details { margin: 9px 0 4px; border-top: 1px solid var(--border); padding-top: 8px; }
+    .person-portion-breakdown { margin-top: 8px; min-width: 0; max-width: 100%; }
+    .person-portion-title { font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+    .person-portion-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; min-width: 0; }
+    .person-portion-item { min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-soft); }
+    .person-portion-name { display: block; min-width: 0; font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
+    .person-portion-main { display: block; margin-top: 2px; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+    .person-portion-macros { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; }
+    @media (max-width: 390px) {
+      .person-portion-list { grid-template-columns: minmax(0, 1fr); }
+      .person-portion-item { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); column-gap: 8px; align-items: center; }
+      .person-portion-name { grid-row: span 2; }
+      .person-portion-main, .person-portion-macros { margin-top: 0; }
+    }
     .dish-recipe-details summary { cursor: pointer; color: var(--olive, #526044); font-size: 12px; font-weight: 700; list-style-position: inside; }
     .dish-recipe-body { padding: 9px 0 2px; font-size: 12px; line-height: 1.5; color: var(--text); }
     .dish-recipe-body h4 { margin: 8px 0 4px; font-size: 12px; }
@@ -12604,14 +12617,18 @@
           portionScale: Number(personPortion.scale) || 1,
           personPortionScales: []
         });
-        if (!estimate) return '<div>' + escapeHtml(personPortion.label) + ' — КБЖУ и вес уточняются</div>';
-        const macros = estimate.protein === null
-          ? ''
-          : ' · Б ' + estimate.protein + ' г · Ж ' + estimate.fat + ' г · У ' + estimate.carbs + ' г';
-        return '<div><strong>' + escapeHtml(personPortion.label) + '</strong> — ' +
-          estimate.calories + ' ккал · ' + estimate.weight + ' г' + macros + '</div>';
+        if (!estimate) {
+          return '<div class="person-portion-item"><strong class="person-portion-name">' +
+            escapeHtml(personPortion.label) + '</strong><span class="person-portion-main">КБЖУ и вес уточняются</span></div>';
+        }
+        const macros = estimate.protein === null ? '' :
+          '<span class="person-portion-macros">Б ' + estimate.protein + ' · Ж ' + estimate.fat + ' · У ' + estimate.carbs + ' г</span>';
+        return '<div class="person-portion-item"><strong class="person-portion-name">' +
+          escapeHtml(personPortion.label) + '</strong><span class="person-portion-main">' +
+          estimate.calories + ' ккал · ' + estimate.weight + ' г</span>' + macros + '</div>';
       }).join('');
-      return '<div class="hint" style="margin-top:7px;line-height:1.55;"><strong>Порции по участникам:</strong>' + rows + '</div>';
+      return '<div class="person-portion-breakdown"><div class="person-portion-title">Порции по участникам</div><div class="person-portion-list">' +
+        rows + '</div></div>';
     }
 
     function formatDishNutrition(estimate, plannedServings = 1) {
