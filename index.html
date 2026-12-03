@@ -12859,7 +12859,7 @@
                 const image = typeof dish.image === 'string' ? dish.image : '';
                 return '<article class="menu-dish-card">' + (image ? '<img class="menu-dish-image" src="' + image + '" alt="" loading="lazy">' : '<div class="menu-dish-image menu-dish-placeholder" aria-hidden="true">🍽️</div>') +
                   '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + label + '</span><span class="meal-group-label">' + (isHomeLunch ? 'Обед дома' : 'Ланч-бокс') + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
-                  '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' formatDishAllergenAdaptationNote(dish) + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, nutritionServings) +
+                  '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' + formatDishAllergenAdaptationNote(dish) + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, nutritionServings) +
                   formatPersonPortionBreakdown(dish) + '</div></div></article>';
               };
               if (!lunchPeople.length) return;
@@ -12993,7 +12993,7 @@
               return '<article class="menu-dish-card">' +
                 (dishImage ? '<img class="menu-dish-image" src="' + dishImage + '" alt="" loading="lazy">' : '<div class="menu-dish-image menu-dish-placeholder" aria-hidden="true">🍽️</div>') +
                 '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + mealLabels[meal.type] + '</span><span class="meal-group-label">' + meal.group + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
-                '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' formatDishAllergenAdaptationNote(dish) + formatDishPreparation(dish) +
+                '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' + formatDishAllergenAdaptationNote(dish) + formatDishPreparation(dish) +
                 '<div class="menu-item-cal">' + formatDishNutrition(nutritionEstimate, count) +
                 formatPersonPortionBreakdown(dish) + '</div></div></article>';
             };
