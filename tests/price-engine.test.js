@@ -40,7 +40,9 @@ test('does not match different product variants or stale offers', () => {
     [stale, differentVariant],
     { now }
   );
-  assert.equal(result.stores.length, 0);
+  assert.equal(result.stores.length, 1);
+  assert.equal(result.stores[0].pricedItems.length, 0);
+  assert.equal(result.stores[0].unmatchedItems.length, 1);
   assert.equal(result.unmatched.length, 1);
 });
 
