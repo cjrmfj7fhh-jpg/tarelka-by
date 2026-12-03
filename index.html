@@ -10698,7 +10698,14 @@
                   .then(() => writePantryToCloud(payload))
                   .then(ok => {
                     if (settled) return;
-                    if (ok) pantryStorageMode = 'telegram';
+                    pantryStorageMode = ok ? 'telegram' : 'local';
+                    renderHomeInventory();
+                    finish();
+                  })
+                  .catch(error => {
+                    console.warn('Не удалось перенести локальные запасы в Telegram CloudStorage.', error);
+                    if (settled) return;
+                    pantryStorageMode = 'local';
                     renderHomeInventory();
                     finish();
                   });
