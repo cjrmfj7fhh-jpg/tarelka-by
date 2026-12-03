@@ -435,6 +435,12 @@
     }
     .menu-dish-content { min-width: 0; padding: 3px 5px 3px 0; }
     .dish-preparation { margin: 4px 0 7px; color: #777568; font-size: 11px; line-height: 1.4; }
+    .dish-recipe-details { margin: 9px 0 4px; border-top: 1px solid var(--border); padding-top: 8px; }
+    .dish-recipe-details summary { cursor: pointer; color: var(--olive, #526044); font-size: 12px; font-weight: 700; list-style-position: inside; }
+    .dish-recipe-body { padding: 9px 0 2px; font-size: 12px; line-height: 1.5; color: var(--text); }
+    .dish-recipe-body h4 { margin: 8px 0 4px; font-size: 12px; }
+    .dish-recipe-body ul, .dish-recipe-body ol { margin: 4px 0 8px 18px; padding: 0; }
+    .dish-recipe-pending { color: var(--muted); font-size: 11px; margin-top: 7px; }
     .menu-dish-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 7px; }
     .meal-type-pill {
       display: inline-flex; align-items: center; border-radius: 99px;
@@ -12208,6 +12214,44 @@
       return true;
     }
 
+    function formatDishRecipeDetails(dish, desiredServings = 1) {
+      const ingredients = Array.isArray(dish?.ingredients) ? dish.ingredients : [];
+      const rawSteps = Array.isArray(dish?.steps) ? dish.steps :
+        (Array.isArray(dish?.instructions) ? dish.instructions : []);
+      if (!ingredients.length && !rawSteps.length) return '';
+      const baseServings = Number(dish?.servings) > 0 ? Number(dish.servings) : 1;
+      const targetServings = Number(desiredServings) > 0 ? Number(desiredServings) : baseServings;
+      const scale = targetServings / baseServings;
+      const ingredientRows = ingredients.map(item => {
+        let name = '', quantity = null, unit = '';
+        if (Array.isArray(item)) {
+          name = item[0] || '';
+          quantity = item.length > 1 && Number.isFinite(Number(item[1])) ? Number(item[1]) : null;
+          unit = item[2] || '';
+        } else if (item && typeof item === 'object') {
+          name = item.name || item.ingredient || '';
+          quantity = item.quantity != null && Number.isFinite(Number(item.quantity)) ? Number(item.quantity) : null;
+          unit = item.unit || '';
+        } else {
+          name = String(item || '');
+        }
+        if (!name) return '';
+        const scaled = quantity == null ? '' : ' — ' + String(Math.round(quantity * scale * 10) / 10).replace(/\.0$/, '') + (unit ? ' ' + unit : '');
+        return '<li>' + escapeHtml(name) + escapeHtml(scaled) + '</li>';
+      }).filter(Boolean);
+      const steps = rawSteps.map(step => {
+        if (typeof step === 'string') return step;
+        if (step && typeof step === 'object') return step.text || step.description || '';
+        return '';
+      }).filter(Boolean);
+      return '<details class="dish-recipe-details"><summary>Состав и приготовление</summary><div class="dish-recipe-body">' +
+        '<div class="dish-recipe-servings">Количество: ' + escapeHtml(String(targetServings)) + (targetServings === 1 ? ' порция' : ' порций') + '</div>' +
+        (ingredientRows.length ? '<h4>Ингредиенты</h4><ul>' + ingredientRows.join('') + '</ul>' : '') +
+        (steps.length ? '<h4>Приготовление</h4><ol>' + steps.map(step => '<li>' + escapeHtml(step) + '</li>').join('') + '</ol>' :
+          '<p class="dish-recipe-pending">Пошаговая инструкция будет добавлена после проверки рецептуры. Состав ингредиентов показан отдельно.</p>') +
+        '</div></details>';
+    }
+
     function formatDishAllergenAdaptationNote(dish) {
       if (!Array.isArray(dish?.allergenAdaptations) || !dish.allergenAdaptations.length) return '';
       const notes = dish.allergenAdaptations.map(item => item.note).join(' ');
@@ -12859,7 +12903,7 @@
                 const image = typeof dish.image === 'string' ? dish.image : '';
                 return '<article class="menu-dish-card">' + (image ? '<img class="menu-dish-image" src="' + image + '" alt="" loading="lazy">' : '<div class="menu-dish-image menu-dish-placeholder" aria-hidden="true">🍽️</div>') +
                   '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + label + '</span><span class="meal-group-label">' + (isHomeLunch ? 'Обед дома' : 'Ланч-бокс') + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
-                  '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' + formatDishAllergenAdaptationNote(dish) + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, nutritionServings) +
+                  '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' + formatDishRecipeDetails(dish, nutritionServings) + formatDishAllergenAdaptationNote(dish) + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, nutritionServings) +
                   formatPersonPortionBreakdown(dish) + '</div></div></article>';
               };
               if (!lunchPeople.length) return;
@@ -12993,7 +13037,7 @@
               return '<article class="menu-dish-card">' +
                 (dishImage ? '<img class="menu-dish-image" src="' + dishImage + '" alt="" loading="lazy">' : '<div class="menu-dish-image menu-dish-placeholder" aria-hidden="true">🍽️</div>') +
                 '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + mealLabels[meal.type] + '</span><span class="meal-group-label">' + meal.group + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
-                '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' + formatDishAllergenAdaptationNote(dish) + formatDishPreparation(dish) +
+                '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' + formatDishRecipeDetails(dish, count) + formatDishAllergenAdaptationNote(dish) + formatDishPreparation(dish) +
                 '<div class="menu-item-cal">' + formatDishNutrition(nutritionEstimate, count) +
                 formatPersonPortionBreakdown(dish) + '</div></div></article>';
             };
