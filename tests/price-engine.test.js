@@ -54,3 +54,27 @@ test('keeps unavailable products out of the priced total', () => {
   assert.equal(result.unmatched.length, 1);
   assert.equal(result.stores[0].isComplete, false);
 });
+
+test('chooses one cheapest exact offer instead of double-counting variants', () => {
+  const cheaper = { ...baseOffer, priceByn: 3.1 };
+  const result = engine.calculateStoreBasket(
+    [{ productKey: 'rice-white', quantity: 500, unit: 'g' }],
+    [baseOffer, cheaper],
+    { now }
+  );
+  assert.equal(result.stores[0].pricedItems.length, 1);
+  assert.equal(result.stores[0].totalByn, 3.1);
+});
+
+test('tracks incomplete coverage separately for each store', () => {
+  const secondStore = { ...baseOffer, storeId: 'store-b', productKey: 'milk-32', packageQuantity: 1, packageUnit: 'l', priceByn: 2.5 };
+  const result = engine.calculateStoreBasket(
+    [{ productKey: 'rice-white', quantity: 500, unit: 'g' }, { productKey: 'milk-32', quantity: 1, unit: 'l' }],
+    [baseOffer, secondStore],
+    { now }
+  );
+  assert.equal(result.stores.length, 2);
+  assert.equal(result.stores.every(store => store.isComplete === false), true);
+  assert.equal(result.stores.find(store => store.storeId === 'store-a').unmatchedItems.length, 1);
+  assert.equal(result.stores.find(store => store.storeId === 'store-b').unmatchedItems.length, 1);
+});
