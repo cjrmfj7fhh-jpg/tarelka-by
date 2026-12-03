@@ -1,0 +1,30 @@
+name: Price engine tests
+
+on:
+  push:
+    branches:
+      - audit-confirm-127-recipes
+    paths:
+      - 'price-engine.js'
+      - 'tests/**'
+      - '.github/workflows/price-engine-tests.yml'
+  pull_request:
+    paths:
+      - 'price-engine.js'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run price engine tests
+        run: node --test tests/price-engine.test.js
