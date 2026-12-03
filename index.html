@@ -448,8 +448,6 @@
       font-weight: 800; letter-spacing: -.025em; overflow-wrap: anywhere;
     }
     .menu-item-cal { margin-top: 9px; color: #82766D; font-size: 11px; line-height: 1.4; }
-    .dish-source-link { display:inline-block; margin-top:7px; color:var(--olive, #526044); font-size:11px; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
-    .dish-source-link:focus-visible { outline:2px solid currentColor; outline-offset:3px; border-radius:2px; }
 
     .nutrition-main { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 9px; color:#51483F; }
     .nutrition-calories { color:#A9432D; font-size:14px; font-weight:800; letter-spacing:-.02em; }
@@ -12210,13 +12208,6 @@
       return true;
     }
 
-    function formatDishSourceLink(dish) {
-      const source = typeof dish?.source === 'string' ? dish.source.trim() : '';
-      // Показываем только абсолютные HTTPS-ссылки из карточки рецепта.
-      if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/|$)/i.test(source)) return '';
-      return '<a class="dish-source-link" href="' + escapeHtml(source) + '" target="_blank" rel="noopener noreferrer">Открыть рецепт-источник ↗</a>';
-    }
-
     function formatDishAllergenAdaptationNote(dish) {
       if (!Array.isArray(dish?.allergenAdaptations) || !dish.allergenAdaptations.length) return '';
       const notes = dish.allergenAdaptations.map(item => item.note).join(' ');
@@ -12868,7 +12859,7 @@
                 const image = typeof dish.image === 'string' ? dish.image : '';
                 return '<article class="menu-dish-card">' + (image ? '<img class="menu-dish-image" src="' + image + '" alt="" loading="lazy">' : '<div class="menu-dish-image menu-dish-placeholder" aria-hidden="true">🍽️</div>') +
                   '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + label + '</span><span class="meal-group-label">' + (isHomeLunch ? 'Обед дома' : 'Ланч-бокс') + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
-                  '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' + formatDishSourceLink(dish) + formatDishAllergenAdaptationNote(dish) + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, nutritionServings) +
+                  '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' formatDishAllergenAdaptationNote(dish) + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, nutritionServings) +
                   formatPersonPortionBreakdown(dish) + '</div></div></article>';
               };
               if (!lunchPeople.length) return;
@@ -13002,7 +12993,7 @@
               return '<article class="menu-dish-card">' +
                 (dishImage ? '<img class="menu-dish-image" src="' + dishImage + '" alt="" loading="lazy">' : '<div class="menu-dish-image menu-dish-placeholder" aria-hidden="true">🍽️</div>') +
                 '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + mealLabels[meal.type] + '</span><span class="meal-group-label">' + meal.group + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
-                '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' + formatDishSourceLink(dish) + formatDishAllergenAdaptationNote(dish) + formatDishPreparation(dish) +
+                '<div class="menu-item-name">' + escapeHtml(dish.name) + '</div>' formatDishAllergenAdaptationNote(dish) + formatDishPreparation(dish) +
                 '<div class="menu-item-cal">' + formatDishNutrition(nutritionEstimate, count) +
                 formatPersonPortionBreakdown(dish) + '</div></div></article>';
             };
