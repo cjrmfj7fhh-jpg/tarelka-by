@@ -10871,7 +10871,10 @@
         }
         const restored = parseHomeInventory(JSON.stringify({schemaVersion:1,items:parsed.items}));
         if (restored.length !== parsed.items.length ||
-            restored.some(item => !item.name.trim() || item.name.length > 60 || !Number.isFinite(item.quantity) || item.quantity > 100000000)) {
+            restored.some(item => !item.id.trim() || item.id.length > 120 ||
+              !item.name.trim() || item.name.length > 60 ||
+              !Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > 100000000 ||
+              (item.updatedAt != null && typeof item.updatedAt !== 'string'))) {
           throw new Error('В файле есть повреждённые или неподдерживаемые записи. Текущие запасы не изменены.');
         }
         const ids = new Set(restored.map(item => item.id));
