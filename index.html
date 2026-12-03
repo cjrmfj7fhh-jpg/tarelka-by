@@ -10590,10 +10590,12 @@
       const parsed = JSON.parse(raw);
       if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.items)) throw new Error('Invalid inventory data');
       return parsed.items.filter(item =>
-        item && typeof item.id === 'string' && typeof item.name === 'string' &&
+        item && typeof item.id === 'string' && item.id.trim().length > 0 && item.id.length <= 120 &&
+        typeof item.name === 'string' && item.name.trim().length > 0 && item.name.length <= 60 &&
         typeof item.productKey === 'string' && Number.isFinite(Number(item.quantity)) &&
-        Number(item.quantity) > 0 && ['mass_g','volume_ml','piece'].includes(item.unitKey) &&
-        typeof item.unit === 'string'
+        Number(item.quantity) > 0 && Number(item.quantity) <= 100000000 &&
+        ['mass_g','volume_ml','piece'].includes(item.unitKey) && typeof item.unit === 'string' &&
+        (item.updatedAt == null || typeof item.updatedAt === 'string')
       ).map(item => ({...item, productKey:normalizePantryProduct(item.name), quantity:Number(item.quantity), unit:({mass_g:'г',volume_ml:'мл',piece:'шт.'})[item.unitKey]}));
     }
     function loadLocalHomeInventory() {
@@ -10924,10 +10926,21 @@
         return;
       }
       const productKey = normalizePantryProduct(name);
+      const addedQuantity = quantity * unit.factor;
+      if (!Number.isFinite(addedQuantity) || addedQuantity <= 0 || addedQuantity > 100000000) {
+        alert('Количество превышает допустимый предел. Уменьшите значение.');
+        return;
+      }
       const matchingItems = homeInventory.filter(item => item.productKey === productKey && item.unitKey === unit.key);
       if (matchingItems.length) {
         const existing = matchingItems[0];
-        existing.quantity = matchingItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0) + quantity * unit.factor;
+        const currentTotal = matchingItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+        const nextTotal = currentTotal + addedQuantity;
+        if (!Number.isFinite(nextTotal) || nextTotal > 100000000) {
+          alert('Суммарный запас превышает допустимый предел. Уменьшите количество.');
+          return;
+        }
+        existing.quantity = nextTotal;
         existing.updatedAt = new Date().toISOString();
         // Убираем дубли одного продукта и размерности, которые могли попасть
         // в шкафчик из старой или вручную отредактированной резервной копии.
@@ -10936,7 +10949,7 @@
       } else {
         homeInventory.push({
           id:'pantry-' + Date.now() + '-' + Math.random().toString(36).slice(2,8),
-          name:name, productKey, quantity:quantity * unit.factor, unitKey:unit.key,
+          name:name, productKey, quantity:addedQuantity, unitKey:unit.key,
           unit:unit.display, updatedAt:new Date().toISOString()
         });
       }
@@ -10953,7 +10966,7 @@
       const raw = prompt('Укажите новый остаток в ' + unitLabel + '. Для удаления введите 0.', String(item.quantity));
       if (raw === null) return;
       const amount = Number(String(raw).replace(',', '.'));
-      if (!Number.isFinite(amount) || amount < 0) { alert('Введите ноль или положительное количество.'); return; }
+      if (!Number.isFinite(amount) || amount < 0 || amount > 100000000) { alert('Введите допустимое количество от нуля до 100 000 000.'); return; }
       if (amount === 0) homeInventory = homeInventory.filter(entry => entry.id !== id);
       else { item.quantity = amount; item.updatedAt = new Date().toISOString(); }
       saveHomeInventory();
