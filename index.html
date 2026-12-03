@@ -671,6 +671,182 @@
       }
     }
 
+
+    /* Mobile editorial menu refinement: clear hierarchy, no horizontal clipping. */
+    @media (max-width: 600px) {
+      html, body { max-width: 100%; overflow-x: hidden; }
+      .result-screen, .menu-day, .menu-item, .menu-dish-card,
+      .menu-dish-content, .menu-item-cal, .person-portion-breakdown {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .menu-day {
+        padding: 16px 13px;
+        border-radius: 5px;
+      }
+      .menu-day-title {
+        font-size: 25px;
+        line-height: 1.12;
+        margin-bottom: 12px;
+      }
+      .menu-dish-card {
+        display: grid;
+        grid-template-columns: 68px minmax(0, 1fr);
+        gap: 11px;
+        align-items: start;
+        padding: 15px 0;
+      }
+      .menu-dish-image {
+        width: 68px;
+        height: 76px;
+        border-radius: 3px !important;
+        object-fit: cover;
+      }
+      .menu-dish-content { padding: 0; min-width: 0; }
+      .menu-dish-meta { gap: 5px 7px; margin-bottom: 6px; }
+      .meal-type-pill { font-size: 9px; padding: 4px 7px; }
+      .meal-group-label { font-size: 10px; line-height: 1.3; }
+      .menu-item-name {
+        font-size: 18px;
+        line-height: 1.17;
+        letter-spacing: -.035em;
+        overflow-wrap: anywhere;
+        margin: 2px 0 9px;
+      }
+      .dish-recipe-details {
+        margin: 10px 0 9px;
+        padding: 0;
+        border: 0;
+      }
+      .dish-recipe-details summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 10px 11px;
+        border: 1px solid #D7DDC9;
+        border-radius: 4px;
+        background: #EEF0E6;
+        color: #46543A;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: .01em;
+        list-style: none;
+      }
+      .dish-recipe-details summary::-webkit-details-marker { display: none; }
+      .dish-recipe-details summary::before {
+        content: '+';
+        display: inline-grid;
+        place-items: center;
+        width: 19px;
+        height: 19px;
+        flex: 0 0 19px;
+        border-radius: 50%;
+        background: #526044;
+        color: #fff;
+        font-size: 15px;
+        line-height: 1;
+      }
+      .dish-recipe-details[open] summary::before { content: '−'; }
+      .dish-recipe-body {
+        margin-top: 8px;
+        padding: 12px;
+        border-left: 2px solid #AAB394;
+        background: #F5F3EC;
+        font-size: 12px;
+        line-height: 1.55;
+        overflow-wrap: anywhere;
+      }
+      .dish-recipe-body h4 {
+        margin: 10px 0 5px;
+        color: #526044;
+        font-size: 11px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+      .dish-preparation, .product-identity-note {
+        font-size: 10px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+      .menu-item-cal {
+        margin-top: 10px;
+        text-align: left;
+        font-size: 10px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+      .nutrition-main { gap: 3px 7px; }
+      .nutrition-calories { font-size: 16px; }
+      .nutrition-weight { font-size: 10px; }
+      .nutrition-estimate { font-size: 8px; }
+      .nutrition-macros {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        width: 100%;
+        max-width: none;
+        margin-top: 6px;
+      }
+      .nutrition-macro {
+        min-width: 0;
+        padding: 5px 3px;
+        white-space: normal;
+        font-size: 9px;
+        overflow-wrap: anywhere;
+      }
+      .nutrition-macro b { font-size: 10px; }
+      .nutrition-detail, .nutrition-batch {
+        max-width: 100%;
+        font-size: 9px;
+        line-height: 1.4;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: normal;
+      }
+      .person-portion-breakdown {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid #E4DDCF;
+      }
+      .person-portion-title {
+        margin-bottom: 6px;
+        color: #526044;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .07em;
+        text-transform: uppercase;
+      }
+      .person-portion-list {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 5px;
+      }
+      .person-portion-item {
+        display: grid;
+        grid-template-columns: minmax(72px, .7fr) minmax(0, 1.3fr);
+        align-items: center;
+        gap: 3px 8px;
+        padding: 7px 9px;
+        border: 1px solid #E2D8C9;
+        border-radius: 3px;
+        background: #F8F4EC;
+      }
+      .person-portion-name {
+        grid-row: span 2;
+        font-size: 11px;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+      .person-portion-main, .person-portion-macros {
+        margin: 0;
+        min-width: 0;
+        font-size: 10px;
+        line-height: 1.35;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+
   </style>
 </head>
 <body>
