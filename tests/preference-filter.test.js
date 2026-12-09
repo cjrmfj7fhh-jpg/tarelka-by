@@ -71,7 +71,7 @@ if (dietStart < 0 || dietEnd < 0) {
   throw new Error('Could not locate the shared diet compatibility predicate');
 }
 const dietSource = html.slice(dietStart, dietEnd);
-const isDishCompatibleWithDiet = new Function(dietSource + '\\nreturn isDishCompatibleWithDiet;')();
+const isDishCompatibleWithDiet = new Function(dietSource + '\nreturn isDishCompatibleWithDiet;')();
 
 test('personal fallback rejects meat dishes for vegetarian profiles', () => {
   assert.equal(isDishCompatibleWithDiet({ tags: ['meat'] }, { dietType: 'vegetarian' }), false);
