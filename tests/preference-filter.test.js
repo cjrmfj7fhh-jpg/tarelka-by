@@ -16,6 +16,7 @@ const source = html.slice(start, end);
 const getDishesForPerson = new Function(
   'getDishPreferenceMatches',
   'adaptDishForPerson',
+  'isDishCompatibleWithDiet',
   source + '\nreturn getDishesForPerson;'
 )(
   (dish, disliked) => {
@@ -26,7 +27,8 @@ const getDishesForPerson = new Function(
       String(name).toLocaleLowerCase('ru') === String(value).toLocaleLowerCase('ru')
     ));
   },
-  dish => dish.adaptedDish || dish
+  dish => dish.adaptedDish || dish,
+  () => true
 );
 
 test('original disliked ingredients are excluded before adaptation', () => {
@@ -34,10 +36,12 @@ test('original disliked ingredients are excluded before adaptation', () => {
   const filter = new Function(
     'getDishPreferenceMatches',
     'adaptDishForPerson',
+    'isDishCompatibleWithDiet',
     source + '\nreturn getDishesForPerson;'
   )(
     (dish, disliked) => (dish.ingredients || []).filter(name => disliked.includes(name)),
-    dish => { adaptationCalls++; return dish.adaptedDish || dish; }
+    dish => { adaptationCalls++; return dish.adaptedDish || dish; },
+    () => true
   );
   const result = filter(
     [{ ingredients: ['chicken'], adaptedDish: { ingredients: ['rice'] } }],
