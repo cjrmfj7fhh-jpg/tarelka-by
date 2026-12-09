@@ -181,7 +181,6 @@
       const initialMatches = originalNames.filter(name =>
         blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
       );
-      const currentNames = ingredientNames(currentDish());
       const matches = currentNames.filter(name =>
         blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
       );
