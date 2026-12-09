@@ -226,3 +226,20 @@ Verification against the updated source:
 - a two-person fixture with different available soups creates separate schedules and returns a soup option for each person.
 
 Limitations: this is source-level/function-level verification, not a manual Telegram UI test. It does not guarantee a soup is found if that person's compatible catalog is empty. It also does not relax the current allergen evidence gate; unknown recipe or packaged-product evidence remains blocking.
+
+## 13. Runtime correction — unresolved linked products now block restricted profiles
+
+The first regression suite had encoded an unsafe behavior: a linked composite product with unknown allergen evidence or an unverified exact label returned `review_required`. Since `adaptDishForPerson()` accepts every non-blocked assessment, that meant the recipe could still enter the person's menu with a warning.
+
+Commit `120ac86b37d0e57e0bcc320f5a1429238fbc0096` changes the rule:
+
+- Any conflict returned by `getLinkedProductRestrictionConflict()` is now a hard block for a profile with the relevant allergy or intolerance.
+- This includes a known allergen, a may-contain declaration, unknown allergen evidence, an unverified package label, an unverified label for an intolerance profile, and an unresolved linked-product identity.
+- The recipe-level `ingredient_list_checked_label_check_required` status remains a visible `review_required` warning when no specific linked-product conflict is found. It is not silently converted to `clear` and is not a medical safety guarantee.
+- The engine fails closed on unexpected linked-product conflict reasons too.
+
+The regression suite in `tests/allergen-engine.test.js` now contains 13 scenarios, including explicit checks for unknown product evidence, unverified labels, unresolved product identity, and intolerance label review. The exact current `allergen-engine.js` source was executed in an isolated JavaScript test harness: **13/13 scenarios passed**.
+
+A GitHub Actions workflow was added at `.github/workflows/allergen-engine-tests.yml` to run `node --test tests/allergen-engine.test.js` on pushes and pull requests to this branch. The GitHub connector returned no workflow-run records for the new commits, so a GitHub Actions result is **not yet confirmed**. The 13/13 result above is from the isolated harness, not from GitHub Actions and not from a manual Telegram/iPhone test.
+
+This correction changes `allergen-engine.js`, the regression tests, and test workflow only. It does not change `index.html`, Production, or the Telegram deployment.
