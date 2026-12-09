@@ -180,3 +180,31 @@
 - ланч-бокс каждого участника.
 
 Нельзя считать наличие `getDishesForPerson()` само по себе доказательством, что персональный fallback реализован для каждого типа приёма пищи.
+
+
+## 10. Runtime change applied — preference order
+
+Commit `bc7472303a838b6b3beff919b599f65c2d3713df` changes `getDishesForPerson()` to:
+
+1. filter out the original dish when any disliked ingredient is present;
+2. only then run `adaptDishForPerson()` for allergy/intolerance assessment and explicit adaptations.
+
+This prevents a disliked ingredient from being silently removed by an allergy adaptation and the resulting dish being offered anyway.
+
+Verification performed against the exact updated source:
+- full inline application script compiled successfully with JavaScript syntax checking;
+- regression scenario: a recipe containing chicken is excluded for a person who dislikes chicken, even when a mocked adaptation would remove chicken;
+- control scenario: a recipe without the disliked ingredient remains available.
+
+This is a narrow, verified change. It does not yet resolve the global allergen-status gate or the missing personal soup fallback.
+
+## 11. Source-checked cards: direct restrictions vs unresolved components
+
+The four source-checked records were inspected at ingredient level:
+
+- ID127 includes celery directly and vegetable broth as a composite product.
+- ID128 includes fish directly and canned white beans; fish-allergic users must be blocked. Packaging/label checks remain relevant for canned ingredients.
+- ID129 includes vegetable broth as a composite product. Its allergen candidate metadata currently lists celery, which must be checked against the exact source ingredients and any selected broth.
+- ID130 includes celery and wheat-based pasta directly; egg may depend on the pasta formulation. Its low-sodium broth type is not specified.
+
+These records must not become allergy-eligible merely because the requested allergen is absent from the visible ingredient names. The source list can establish recipe-level ingredients, but it cannot establish the label or cross-contact status of an unspecified packaged broth, pasta, canned food or seasoning. The next implementation should return a precise component-level reason and only permit an adapted/eligible version after the relevant component has an explicit known identity and reviewed label evidence (or has been replaced by a separately specified, fully checked ingredient).
