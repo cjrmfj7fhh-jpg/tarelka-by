@@ -12741,12 +12741,14 @@
     function getDishesForPerson(dishes, person) {
       // Порядок ограничений принципиален:
       // 1) исключаем исходные рецепты с нелюбимыми ингредиентами;
-      // 2) только затем оцениваем аллергию/непереносимость и явные адаптации.
-      // Нельзя удалением ингредиента в рамках адаптации обходить dislike пользователя.
+      // 2) оцениваем аллергию/непереносимость и явные адаптации;
+      // 3) повторно исключаем нелюбимые ингредиенты, если их добавила замена.
+      // Адаптация не должна обходить предпочтения пользователя ни до, ни после неё.
       return dishes
         .filter(dish => !dishContainsDislikedIngredient(dish, person))
         .map(dish => adaptDishForPerson(dish, person))
-        .filter(Boolean);
+        .filter(Boolean)
+        .filter(dish => !dishContainsDislikedIngredient(dish, person));
     }
 
     function getFamilyCompatibleDishes(dishes) {
