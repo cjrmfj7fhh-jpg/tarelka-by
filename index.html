@@ -12339,14 +12339,18 @@
 
     function setDiet(index, diet) { state.persons[index].dietType = diet; renderDietTypes(); validateNextBtn(); }
 
-    function isDishCompatibleWithPerson(dish, person) {
+    function isDishCompatibleWithDiet(dish, person) {
       const tags = dish.tags || [];
-      if (person.dietType === 'vegan' && !tags.includes('vegan')) return false;
-      if (person.dietType === 'vegetarian' && !tags.includes('vegetarian') && !tags.includes('vegan')) return false;
-      if (person.dietType === 'fish' && !['fish', 'seafood', 'vegetarian', 'vegan'].some(tag => tags.includes(tag))) return false;
-      // Для общего блюда допускаем только вариант без необходимости персональной адаптации.
-      // Адаптируемые рецепты выдаются отдельно конкретному человеку.
-      return getDishAllergenAssessment(dish, person).status === 'clear';
+      if (person?.dietType === 'vegan' && !tags.includes('vegan')) return false;
+      if (person?.dietType === 'vegetarian' && !tags.includes('vegetarian') && !tags.includes('vegan')) return false;
+      if (person?.dietType === 'fish' && !['fish', 'seafood', 'vegetarian', 'vegan'].some(tag => tags.includes(tag))) return false;
+      return true;
+    }
+
+    function isDishCompatibleWithPerson(dish, person) {
+      // Общий пул принимает только блюдо без персональной аллергенной адаптации.
+      return isDishCompatibleWithDiet(dish, person) &&
+        getDishAllergenAssessment(dish, person).status === 'clear';
     }
 
     function isDishCompatibleWithKitchen(dish) {
@@ -12752,6 +12756,9 @@
       // 3) повторно исключаем нелюбимые ингредиенты, если их добавила замена.
       // Адаптация не должна обходить предпочтения пользователя ни до, ни после неё.
       return dishes
+        // Персональный fallback обязан соблюдать тип питания так же строго,
+        // как общий семейный пул: адаптация аллергии не даёт права обойти диету.
+        .filter(dish => isDishCompatibleWithDiet(dish, person))
         .filter(dish => !dishContainsDislikedIngredient(dish, person))
         .map(dish => adaptDishForPerson(dish, person))
         .filter(Boolean)
