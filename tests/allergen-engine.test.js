@@ -89,6 +89,87 @@ test('explicit adaptation is returned with review status and never reuses origin
   assert.equal(adapted.nutritionStatus, 'adapted_estimate_pending');
 });
 
+test('an explicit adaptation can remove a linked allergen product before label checks', () => {
+  const dish = sourceCheckedDish({
+    ingredients: [['Ореховая заправка', 30, 'г'], ['Овощи', 150, 'г']],
+    allergenCandidates: ['tree_nuts']
+  });
+  const result = assess(dish, { allergies: ['tree_nuts'] }, {
+    adaptationRules: {
+      10: { tree_nuts: {
+        removeIngredients: ['Ореховая заправка'],
+        replacementIngredients: [['Оливковое масло', null, 'вместо заправки']],
+        note: 'Ореховая заправка исключена.'
+      } }
+    },
+    getLinkedProductRestrictionConflict: currentDish =>
+      currentDish.ingredients.some(item => item[0] === 'Ореховая заправка')
+        ? { reason: 'linked_product_contains_allergen', ingredient: 'Ореховая заправка' }
+        : null
+  });
+  assert.equal(result.status, 'adapted_review_required');
+  const adapted = engine.adaptDish({ dish, assessment: result, ingredientMatchesPreference: matcher });
+  assert.ok(!adapted.ingredients.some(item => item[0] === 'Ореховая заправка'));
+  assert.ok(adapted.ingredients.some(item => item[0] === 'Оливковое масло'));
+});
+
+test('linked product conflict still blocks when the explicit rule does not remove that component', () => {
+  const dish = sourceCheckedDish({ ingredients: [['Ореховая заправка', 30, 'г']] });
+  const result = assess(dish, { allergies: ['tree_nuts'] }, {
+    adaptationRules: {
+      10: { tree_nuts: {
+        removeIngredients: ['Орехи'],
+        replacementIngredients: []
+      } }
+    },
+    getLinkedProductRestrictionConflict: () => ({
+      reason: 'linked_product_contains_allergen',
+      ingredient: 'Ореховая заправка'
+    })
+  });
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'linked_product_contains_allergen');
+});
+
+test('a second linked product conflict is checked after the first component is removed', () => {
+  const dish = sourceCheckedDish({
+    ingredients: [['Ореховая заправка', 30, 'г'], ['Майонез', 20, 'г']]
+  });
+  const result = assess(dish, { allergies: ['tree_nuts'] }, {
+    adaptationRules: {
+      10: { tree_nuts: {
+        removeIngredients: ['Ореховая заправка'],
+        replacementIngredients: []
+      } }
+    },
+    getLinkedProductRestrictionConflict: currentDish => {
+      const names = currentDish.ingredients.map(item => item[0]);
+      if (names.includes('Ореховая заправка')) {
+        return { reason: 'linked_product_contains_allergen', ingredient: 'Ореховая заправка' };
+      }
+      if (names.includes('Майонез')) {
+        return { reason: 'linked_product_label_unverified', ingredient: 'Майонез' };
+      }
+      return null;
+    }
+  });
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'linked_product_label_unverified');
+});
+
+test('an allergy adaptation can also resolve the same ingredient-level intolerance', () => {
+  const dish = sourceCheckedDish({ ingredients: [['Молоко', 200, 'мл'], ['Овсяные хлопья', 50, 'г']] });
+  const result = assess(dish, { allergies: ['milk'], intolerances: ['lactose'] }, {
+    adaptationRules: {
+      10: { milk: {
+        removeIngredients: ['Молоко'],
+        replacementIngredients: [['Вода', 200, 'мл']]
+      } }
+    }
+  });
+  assert.equal(result.status, 'adapted_review_required');
+});
+
 test('replacement conflicting with another selected allergy is blocked', () => {
   const dish = sourceCheckedDish({ ingredients: [['Молоко', 200, 'мл']] });
   const result = assess(dish, { allergies: ['milk', 'tree_nuts'] }, {
