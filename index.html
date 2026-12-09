@@ -12006,6 +12006,27 @@
         allergenEvidence: { contains: [], mayContain: [], unknown: ['eggs', 'mustard', 'milk', 'soy'] },
         evidenceScope: 'Состав и предупреждения зависят от производителя; яйцо нельзя считать гарантированным для любого варианта.',
         labelRequired: true, exampleBrandIsNotDefault: true
+      },
+      'broth.unspecified.generic': {
+        id: 'broth.unspecified.generic', category: 'broth', canonicalName: 'Бульон, тип не указан',
+        identityLevel: 'generic_type', brand: null, variant: null, labelStatus: 'source_not_identified',
+        allergenEvidence: { contains: [], mayContain: [], unknown: ['celery', 'gluten_cereals', 'milk', 'soy', 'mustard', 'sulphites'] },
+        evidenceScope: 'В источнике не указан вид и точный состав бульона; до идентификации и проверки этикетки аллергенные данные неизвестны.',
+        labelRequired: true, exampleBrandIsNotDefault: true
+      },
+      'seasoning.chili_powder.generic': {
+        id: 'seasoning.chili_powder.generic', category: 'seasoning', canonicalName: 'Порошок чили / смесь специй',
+        identityLevel: 'generic_type', brand: null, variant: null, labelStatus: 'source_not_identified',
+        allergenEvidence: { contains: [], mayContain: [], unknown: ['celery', 'mustard', 'sesame', 'gluten_cereals', 'soy', 'sulphites'] },
+        evidenceScope: 'Источник не уточняет марку и полный состав смеси специй; требуется этикетка конкретного продукта.',
+        labelRequired: true, exampleBrandIsNotDefault: true
+      },
+      'pasta.small_shape.generic': {
+        id: 'pasta.small_shape.generic', category: 'pasta', canonicalName: 'Макароны сухие мелкой формы',
+        identityLevel: 'generic_type', brand: null, variant: null, labelStatus: 'source_not_identified',
+        allergenEvidence: { contains: [], mayContain: [], unknown: ['gluten_cereals', 'eggs'] },
+        evidenceScope: 'Источник не уточняет вид муки и наличие яйца в составе; требуется этикетка конкретной пасты.',
+        labelRequired: true, exampleBrandIsNotDefault: true
       }
     };
 
@@ -12031,6 +12052,15 @@
         'Колбаса копчёная': 'processed.meat.smoked_sausage.generic',
         'Ветчина': 'processed.meat.ham.generic',
         'Сосиски': 'processed.meat.sausage.generic'
+      },
+      127: { 'Овощной бульон': 'broth.vegetable.generic' },
+      129: {
+        'Овощной бульон': 'broth.vegetable.generic',
+        'Порошок чили': 'seasoning.chili_powder.generic'
+      },
+      130: {
+        'Бульон низкосолевой, вид не указан': 'broth.unspecified.generic',
+        'Макароны сухие мелкой формы': 'pasta.small_shape.generic'
       }
     };
 
