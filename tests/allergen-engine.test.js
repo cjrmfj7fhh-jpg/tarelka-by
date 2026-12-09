@@ -114,14 +114,48 @@ test('known contains or may-contain product evidence blocks', () => {
   assert.equal(result.reason, 'linked_product_may_contain_allergen');
 });
 
-test('unverified package label is surfaced as review_required', () => {
+test('unverified package label blocks an allergic user until the exact label is checked', () => {
   const result = assess(sourceCheckedDish(), { allergies: ['tree_nuts'] }, {
     getLinkedProductRestrictionConflict: () => ({
       reason: 'linked_product_label_unverified',
       ingredient: 'Йогурт'
     })
   });
-  assert.equal(result.status, 'review_required');
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'linked_product_label_unverified');
+});
+
+test('unknown allergen evidence in a linked product blocks instead of becoming a warning', () => {
+  const result = assess(sourceCheckedDish(), { allergies: ['tree_nuts'] }, {
+    getLinkedProductRestrictionConflict: () => ({
+      reason: 'linked_product_allergen_unknown',
+      ingredient: 'Соус'
+    })
+  });
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'linked_product_allergen_unknown');
+});
+
+test('unresolved linked product identity blocks', () => {
+  const result = assess(sourceCheckedDish(), { allergies: ['tree_nuts'] }, {
+    getLinkedProductRestrictionConflict: () => ({
+      reason: 'unresolved_linked_product',
+      ingredient: 'Приправа'
+    })
+  });
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'unresolved_linked_product');
+});
+
+test('unverified linked product label blocks an intolerance profile too', () => {
+  const result = assess(sourceCheckedDish(), { intolerances: ['lactose'] }, {
+    getLinkedProductRestrictionConflict: () => ({
+      reason: 'linked_product_label_unverified_for_intolerance',
+      ingredient: 'Соус'
+    })
+  });
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'linked_product_label_unverified_for_intolerance');
 });
 
 test('ingredient metadata conflict is blocked even when ingredient matching misses', () => {
