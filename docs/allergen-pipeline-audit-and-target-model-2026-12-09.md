@@ -208,3 +208,21 @@ The four source-checked records were inspected at ingredient level:
 - ID130 includes celery and wheat-based pasta directly; egg may depend on the pasta formulation. Its low-sodium broth type is not specified.
 
 These records must not become allergy-eligible merely because the requested allergen is absent from the visible ingredient names. The source list can establish recipe-level ingredients, but it cannot establish the label or cross-contact status of an unspecified packaged broth, pasta, canned food or seasoning. The next implementation should return a precise component-level reason and only permit an adapted/eligible version after the relevant component has an explicit known identity and reviewed label evidence (or has been replaced by a separately specified, fully checked ingredient).
+
+
+## 12. Runtime change applied — personal soup fallback
+
+Commit `4544a1eff2635af3c50b2ac6394a9ddf79af07d0` adds a per-adult soup schedule for home lunches when no shared soup can be selected:
+
+- The existing shared soup schedule remains first choice.
+- If there is no shared soup on that day, the planner uses each adult's own kitchen-compatible, dislike-filtered and restriction-assessed soup pool.
+- Personal soup schedules reuse the configured soup frequency and batch length.
+- Shopping quantities are added once per person/batch; the displayed card is one serving for that adult.
+- Family-composition soups are excluded from this fallback for now because their base/add-on shopping and serving calculations need a separate explicit implementation.
+
+Verification against the updated source:
+- the complete inline application script compiles successfully;
+- the extracted `buildSoupSchedule()` preserves the configured 3-day schedule for the current 2–3-times-per-week setting;
+- a two-person fixture with different available soups creates separate schedules and returns a soup option for each person.
+
+Limitations: this is source-level/function-level verification, not a manual Telegram UI test. It does not guarantee a soup is found if that person's compatible catalog is empty. It also does not relax the current allergen evidence gate; unknown recipe or packaged-product evidence remains blocking.
