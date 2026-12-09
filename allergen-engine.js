@@ -38,8 +38,8 @@
     const intolerances = Array.isArray(person && person.intolerances) ? person.intolerances : [];
     if (!allergies.length && !intolerances.length) return { status: 'clear', adaptations: [], reviewReasons: [] };
 
-    const names = ingredientNames(dish);
-    if (!names.length) return { status: 'blocked', reason: 'missing_ingredient_list', adaptations: [], reviewReasons: [] };
+    const originalNames = ingredientNames(dish);
+    if (!originalNames.length) return { status: 'blocked', reason: 'missing_ingredient_list', adaptations: [], reviewReasons: [] };
     if (!hasSourceCheckedComposition(dish)) {
       return { status: 'blocked', reason: 'unverified_recipe_composition', adaptations: [], reviewReasons: [] };
     }
@@ -56,91 +56,275 @@
     const getLinkedConflict = typeof getLinkedProductRestrictionConflict === 'function'
       ? getLinkedProductRestrictionConflict
       : () => null;
+    const currentDish = () => ({
+      ...dish,
+      ingredients: applyAdaptations(dish, {
+        adaptations: adaptations.map(item => ({ ...item, _matches: ingredientMatchesPreference }))
+      })
+    });
+    const isRemovalCovered = (name, rule) =>
+      Boolean(name) && Array.isArray(rule && rule.removeIngredients) &&
+      rule.removeIngredients.some(remove =>
+        ingredientMatchesPreference(name, remove) || ingredientMatchesPreference(remove, name)
+      );
 
-    function checkLinkedProducts(key, type) {
-      const conflict = getLinkedConflict(dish, key, type);
-      if (!conflict) return;
-      linkedConflicts.push({ restriction: key, ...conflict });
-      // Any unresolved linked-product conflict is a hard gate for a restricted
-      // profile. A warning cannot substitute for an exact ingredient/label check.
-      throw { status: 'blocked', reason: conflict.reason || 'linked_product_conflict', linkedProductConflict: conflict };
+    function addRuleAdaptation(restriction, rule, matchedNames) {
+      const replacementNames = (rule.replacementIngredients || []).map(item =>
+        Array.isArray(item) ? item[0] : item && (item.name || item.ingredient)
+      ).filter(Boolean);
+      const replacementConflict = replacementNames.find(name =>
+        allergies.some(selected => (allergyBlockedIngredients[selected] || []).some(blocked =>
+          ingredientMatchesPreference(name, blocked)
+        )) ||
+        intolerances.some(selected => (intoleranceBlockedIngredients[selected] || []).some(blocked =>
+          ingredientMatchesPreference(name, blocked)
+        ))
+      );
+      if (replacementConflict) {
+        return {
+          status: 'blocked',
+          reason: 'replacement_conflicts_with_another_restriction',
+          restriction,
+          conflictingReplacement: replacementConflict
+        };
+      }
+
+      const hasUnquantifiedReplacement = (rule.replacementIngredients || []).some(item => {
+        if (Array.isArray(item)) return item.length < 2 || item[1] == null;
+        return !item || item.quantity == null;
+      });
+      const existing = adaptations.find(item => item.allergen === restriction);
+      if (existing) {
+        existing.matchedIngredients = [...new Set([...(existing.matchedIngredients || []), ...matchedNames])];
+      } else {
+        adaptations.push({
+          ...rule,
+          allergen: restriction,
+          matchedIngredients: [...new Set(matchedNames)],
+          reviewRequired: hasUnquantifiedReplacement || rule.reviewRequired === true
+        });
+      }
+      if ((hasUnquantifiedReplacement || rule.reviewRequired === true) &&
+          !reviewReasons.some(item => item.type === 'adaptation' && item.restriction === restriction)) {
+        reviewReasons.push({
+          type: 'adaptation',
+          reason: 'replacement_quantity_or_method_requires_review',
+          restriction
+        });
+      }
+      return null;
     }
 
-    try {
-      for (const intolerance of intolerances) {
-        const blockedNames = intoleranceBlockedIngredients[intolerance];
-        if (!Array.isArray(blockedNames) || !blockedNames.length) {
-          return { status: 'blocked', reason: 'unsupported_intolerance_type', restriction: intolerance, adaptations: [], reviewReasons };
+    function resolveLinkedConflicts(restriction, type, allowExplicitAdaptation) {
+      let adapted = false;
+      const maxAttempts = originalNames.length + 2;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const workingDish = currentDish();
+        const conflict = getLinkedConflict(workingDish, restriction, type);
+        if (!conflict) return { adapted };
+        linkedConflicts.push({ restriction, ...conflict });
+
+        const rule = allowExplicitAdaptation && adaptationRules[dish.id] && adaptationRules[dish.id][restriction];
+        if (!rule || !isRemovalCovered(conflict.ingredient, rule)) {
+          return {
+            adapted,
+            blocked: {
+              status: 'blocked',
+              reason: conflict.reason || 'linked_product_conflict',
+              linkedProductConflict: conflict,
+              restriction
+            }
+          };
         }
-        checkLinkedProducts(intolerance, 'intolerance');
-        const matches = names.filter(name => blockedNames.some(blocked => ingredientMatchesPreference(name, blocked)));
-        if (matches.length) {
-          return { status: 'blocked', reason: 'intolerance_ingredient_match', restriction: intolerance, matchedIngredients: matches, adaptations: [], reviewReasons };
+
+        const before = ingredientNames(workingDish).join('\\u0000');
+        const addError = addRuleAdaptation(restriction, rule, [conflict.ingredient].filter(Boolean));
+        if (addError) return { adapted, blocked: addError };
+        const afterDish = currentDish();
+        const after = ingredientNames(afterDish).join('\\u0000');
+        if (before === after) {
+          return {
+            adapted,
+            blocked: {
+              status: 'blocked',
+              reason: 'linked_product_adaptation_did_not_remove_component',
+              linkedProductConflict: conflict,
+              restriction
+            }
+          };
         }
+        adapted = true;
       }
 
-      for (const allergen of allergies) {
-        const blockedNames = allergyBlockedIngredients[allergen];
-        if (!Array.isArray(blockedNames) || !blockedNames.length) {
-          return { status: 'blocked', reason: 'unsupported_allergen_type', restriction: allergen, adaptations: [], reviewReasons };
-        }
-        checkLinkedProducts(allergen, 'allergy');
-        const matches = names.filter(name => blockedNames.some(blocked => ingredientMatchesPreference(name, blocked)));
-        const tagged = (dish.allergens || []).includes(allergen) || (dish.allergenCandidates || []).includes(allergen);
+      const remaining = getLinkedConflict(currentDish(), restriction, type);
+      if (remaining) {
+        linkedConflicts.push({ restriction, ...remaining });
+        return {
+          adapted,
+          blocked: {
+            status: 'blocked',
+            reason: remaining.reason || 'linked_product_conflict',
+            linkedProductConflict: remaining,
+            restriction
+          }
+        };
+      }
+      return { adapted };
+    }
 
-        if (matches.length) {
-          const rule = adaptationRules[dish.id] && adaptationRules[dish.id][allergen];
-          if (!rule || !Array.isArray(rule.removeIngredients) || !matches.every(name =>
-            rule.removeIngredients.some(remove => ingredientMatchesPreference(name, remove))
-          )) {
-            return { status: 'blocked', reason: 'allergen_without_validated_substitution', restriction: allergen, matchedIngredients: matches, adaptations: [], reviewReasons };
-          }
-          const replacementNames = (rule.replacementIngredients || []).map(item =>
-            Array.isArray(item) ? item[0] : item && item.name
-          ).filter(Boolean);
-          const replacementConflict = replacementNames.find(name =>
-            allergies.some(selected => (allergyBlockedIngredients[selected] || []).some(blocked =>
-              ingredientMatchesPreference(name, blocked)
-            )) ||
-            intolerances.some(selected => (intoleranceBlockedIngredients[selected] || []).some(blocked =>
-              ingredientMatchesPreference(name, blocked)
-            ))
-          );
-          if (replacementConflict) {
-            return { status: 'blocked', reason: 'replacement_conflicts_with_another_restriction', restriction: allergen, matchedIngredients: matches, conflictingReplacement: replacementConflict, adaptations: [], reviewReasons };
-          }
-          const hasUnquantifiedReplacement = (rule.replacementIngredients || []).some(item => {
-            if (Array.isArray(item)) return item.length < 2 || item[1] == null;
-            return !item || item.quantity == null;
-          });
-          adaptations.push({
-            allergen,
+    for (const allergen of allergies) {
+      const blockedNames = allergyBlockedIngredients[allergen];
+      if (!Array.isArray(blockedNames) || !blockedNames.length) {
+        return { status: 'blocked', reason: 'unsupported_allergen_type', restriction: allergen, adaptations: [], reviewReasons };
+      }
+
+      const initialMatches = originalNames.filter(name =>
+        blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
+      );
+      const currentNames = ingredientNames(currentDish());
+      const matches = currentNames.filter(name =>
+        blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
+      );
+
+      if (matches.length) {
+        const rule = adaptationRules[dish.id] && adaptationRules[dish.id][allergen];
+        if (!rule || !Array.isArray(rule.removeIngredients) ||
+            !matches.every(name => isRemovalCovered(name, rule))) {
+          return {
+            status: 'blocked',
+            reason: 'allergen_without_validated_substitution',
+            restriction: allergen,
             matchedIngredients: matches,
-            ...rule,
-            reviewRequired: hasUnquantifiedReplacement || rule.reviewRequired === true
-          });
-          if (hasUnquantifiedReplacement || rule.reviewRequired === true) {
-            reviewReasons.push({ type: 'adaptation', reason: 'replacement_quantity_or_method_requires_review', restriction: allergen });
-          }
-        } else if (tagged) {
-          return { status: 'blocked', reason: 'allergen_metadata_conflicts_with_ingredient_list', restriction: allergen, adaptations: [], reviewReasons };
+            adaptations: [],
+            reviewReasons
+          };
         }
+        const addError = addRuleAdaptation(allergen, rule, matches);
+        if (addError) return { ...addError, adaptations: [], reviewReasons };
       }
-    } catch (error) {
-      if (error && error.status === 'blocked') return { ...error, adaptations: [], reviewReasons };
-      throw error;
+
+      const linkedResult = resolveLinkedConflicts(allergen, 'allergy', true);
+      if (linkedResult.blocked) return { ...linkedResult.blocked, adaptations: [], reviewReasons };
+
+      const finalNames = ingredientNames(currentDish());
+      const remainingMatches = finalNames.filter(name =>
+        blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
+      );
+      if (remainingMatches.length) {
+        return {
+          status: 'blocked',
+          reason: 'allergen_remains_after_adaptation',
+          restriction: allergen,
+          matchedIngredients: remainingMatches,
+          adaptations: [],
+          reviewReasons
+        };
+      }
+
+      const tagged = (dish.allergens || []).includes(allergen) || (dish.allergenCandidates || []).includes(allergen);
+      if (tagged && initialMatches.length === 0 && !linkedResult.adapted) {
+        return {
+          status: 'blocked',
+          reason: 'allergen_metadata_conflicts_with_ingredient_list',
+          restriction: allergen,
+          adaptations: [],
+          reviewReasons
+        };
+      }
+    }
+
+    // Intolerances are checked against the final adapted ingredient list.
+    // An explicit allergy adaptation may remove a shared trigger; otherwise
+    // intolerance matches and unresolved linked products remain blocking.
+    for (const intolerance of intolerances) {
+      const blockedNames = intoleranceBlockedIngredients[intolerance];
+      if (!Array.isArray(blockedNames) || !blockedNames.length) {
+        return { status: 'blocked', reason: 'unsupported_intolerance_type', restriction: intolerance, adaptations: [], reviewReasons };
+      }
+      const finalNames = ingredientNames(currentDish());
+      const matches = finalNames.filter(name =>
+        blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
+      );
+      if (matches.length) {
+        return {
+          status: 'blocked',
+          reason: 'intolerance_ingredient_match',
+          restriction: intolerance,
+          matchedIngredients: matches,
+          adaptations: [],
+          reviewReasons
+        };
+      }
+      const linkedResult = resolveLinkedConflicts(intolerance, 'intolerance', false);
+      if (linkedResult.blocked) return { ...linkedResult.blocked, adaptations: [], reviewReasons };
+    }
+
+    // Re-check every restriction after all adaptations, including any replacement
+    // ingredients introduced while processing a later allergy.
+    const finalDish = currentDish();
+    const finalNames = ingredientNames(finalDish);
+    for (const allergen of allergies) {
+      const blockedNames = allergyBlockedIngredients[allergen] || [];
+      const matches = finalNames.filter(name =>
+        blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
+      );
+      if (matches.length) {
+        return {
+          status: 'blocked',
+          reason: 'allergen_remains_after_adaptation',
+          restriction: allergen,
+          matchedIngredients: matches,
+          adaptations: [],
+          reviewReasons
+        };
+      }
+      const conflict = getLinkedConflict(finalDish, allergen, 'allergy');
+      if (conflict) {
+        linkedConflicts.push({ restriction: allergen, ...conflict });
+        return {
+          status: 'blocked',
+          reason: conflict.reason || 'linked_product_conflict',
+          linkedProductConflict: conflict,
+          restriction: allergen,
+          adaptations: [],
+          reviewReasons
+        };
+      }
+    }
+    for (const intolerance of intolerances) {
+      const blockedNames = intoleranceBlockedIngredients[intolerance] || [];
+      const matches = finalNames.filter(name =>
+        blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
+      );
+      if (matches.length) {
+        return {
+          status: 'blocked',
+          reason: 'intolerance_ingredient_match',
+          restriction: intolerance,
+          matchedIngredients: matches,
+          adaptations: [],
+          reviewReasons
+        };
+      }
+      const conflict = getLinkedConflict(finalDish, intolerance, 'intolerance');
+      if (conflict) {
+        linkedConflicts.push({ restriction: intolerance, ...conflict });
+        return {
+          status: 'blocked',
+          reason: conflict.reason || 'linked_product_conflict',
+          linkedProductConflict: conflict,
+          restriction: intolerance,
+          adaptations: [],
+          reviewReasons
+        };
+      }
     }
 
     if (dish.allergenStatus === 'ingredient_list_checked_label_check_required') {
       reviewReasons.push({ type: 'recipe', reason: 'product_labels_or_cross_contact_require_review' });
     }
     if (adaptations.length) {
-      return {
-        status: 'adapted_review_required',
-        adaptations,
-        reviewReasons,
-        linkedConflicts
-      };
+      return { status: 'adapted_review_required', adaptations, reviewReasons, linkedConflicts };
     }
     if (reviewReasons.length) {
       return { status: 'review_required', adaptations: [], reviewReasons, linkedConflicts };
