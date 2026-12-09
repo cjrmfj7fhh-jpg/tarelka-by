@@ -24,11 +24,14 @@
     );
   }
 
-  function isLabelReviewReason(reason) {
+  function isBlockingLinkedProductReason(reason) {
     return [
+      'linked_product_contains_allergen',
+      'linked_product_may_contain_allergen',
       'linked_product_allergen_unknown',
       'linked_product_label_unverified',
-      'linked_product_label_unverified_for_intolerance'
+      'linked_product_label_unverified_for_intolerance',
+      'unresolved_linked_product'
     ].includes(reason);
   }
 
@@ -69,12 +72,11 @@
       const conflict = getLinkedConflict(dish, key, type);
       if (!conflict) return;
       linkedConflicts.push({ restriction: key, ...conflict });
-      if (conflict.reason === 'linked_product_contains_allergen' || conflict.reason === 'linked_product_may_contain_allergen' || conflict.reason === 'unresolved_linked_product') {
+      // A linked composite product with unknown ingredients or an unverified
+      // package label is not a review-only warning for an allergic/intolerant user.
+      // It is an unresolved safety gate and must not enter that person's menu.
+      if (isBlockingLinkedProductReason(conflict.reason)) {
         throw { status: 'blocked', reason: conflict.reason, linkedProductConflict: conflict };
-      }
-      if (isLabelReviewReason(conflict.reason)) {
-        reviewReasons.push({ type, restriction: key, ...conflict });
-        return;
       }
       throw { status: 'blocked', reason: conflict.reason || 'linked_product_conflict', linkedProductConflict: conflict };
     }
