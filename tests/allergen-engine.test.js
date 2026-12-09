@@ -5,10 +5,12 @@ const engine = require('../allergen-engine.js');
 const allergyBlockedIngredients = {
   milk: ['Молоко', 'Йогурт', 'Сыр'],
   tree_nuts: ['Орехи', 'Грецкие орехи'],
-  fish: ['Рыба', 'Треска']
+  fish: ['Рыба', 'Треска'],
+  gluten_cereals: ['Пшеница', 'Пшеничная мука', 'Макароны', 'Вермишель', 'Лапша']
 };
 const intoleranceBlockedIngredients = {
-  lactose: ['Молоко', 'Йогурт']
+  lactose: ['Молоко', 'Йогурт'],
+  gluten_intolerance: ['Пшеница', 'Макароны', 'Вермишель', 'Лапша']
 };
 const matcher = (ingredient, restrictionIngredient) =>
   String(ingredient || '').toLocaleLowerCase('ru') === String(restrictionIngredient || '').toLocaleLowerCase('ru');
@@ -244,6 +246,23 @@ test('ingredient metadata conflict is blocked even when ingredient matching miss
   const result = assess(dish, { allergies: ['tree_nuts'] });
   assert.equal(result.status, 'blocked');
   assert.equal(result.reason, 'allergen_metadata_conflicts_with_ingredient_list');
+});
+
+test('vermicelli is blocked for gluten-cereal allergy', () => {
+  const dish = sourceCheckedDish({
+    ingredients: [['Вермишель', 50, 'г']],
+    allergenCandidates: ['gluten_cereals']
+  });
+  const result = assess(dish, { allergies: ['gluten_cereals'] });
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'allergen_without_validated_substitution');
+});
+
+test('vermicelli is blocked for gluten intolerance', () => {
+  const dish = sourceCheckedDish({ ingredients: [['Вермишель', 50, 'г']] });
+  const result = assess(dish, { intolerances: ['gluten_intolerance'] });
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.reason, 'intolerance_ingredient_match');
 });
 
 test('intolerance direct match is blocked and is not auto-adapted', () => {
