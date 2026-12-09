@@ -12218,12 +12218,14 @@
     }
 
     function getDishesForPerson(dishes, person) {
-      // Нелюбимый ингредиент исключает блюдо для конкретного человека.
-      // Если известный аллерген можно удалить по явному правилу, возвращаем
-      // отдельную адаптированную копию рецепта — исходный рецепт не меняется.
-      return dishes.map(dish => adaptDishForPerson(dish, person)).filter(dish =>
-        Boolean(dish) && !dishContainsDislikedIngredient(dish, person)
-      );
+      // Порядок ограничений принципиален:
+      // 1) исключаем исходные рецепты с нелюбимыми ингредиентами;
+      // 2) только затем оцениваем аллергию/непереносимость и явные адаптации.
+      // Нельзя удалением ингредиента в рамках адаптации обходить dislike пользователя.
+      return dishes
+        .filter(dish => !dishContainsDislikedIngredient(dish, person))
+        .map(dish => adaptDishForPerson(dish, person))
+        .filter(Boolean);
     }
 
     function getFamilyCompatibleDishes(dishes) {
