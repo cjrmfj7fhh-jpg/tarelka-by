@@ -13333,6 +13333,16 @@
         getDishPreferenceMatches(b, lovedIngredients).length - getDishPreferenceMatches(a, lovedIngredients).length
       );
       const soupSchedule = buildSoupSchedule(soupCandidates);
+      // Если общего супа для всех домашних обедающих нет, каждому взрослому
+      // подбираем собственный совместимый вариант. Семейные композиции здесь
+      // исключены: для них нужен отдельный расчёт общей основы и добавок.
+      const personalSoupSchedules = new Map(homeLunchPersons.map(person => {
+        const candidates = rankDishesForPerson(
+          getDishesForPerson(compatible.filter(dish => isSoupDish(dish) && !dish.familyComposition), person),
+          person
+        );
+        return [person.id, buildSoupSchedule(candidates)];
+      }));
       const addedSoupBatches = new Set();
       const displayedSoupDays = new Set();
       const familyCompositionHtml = (dish, label, multiplier = 1, renderComponent, trackShopping = true, mealType = 'lunch', course = 'main', hasSoup = false) => {
@@ -13485,7 +13495,40 @@
                   }
                   if (addBatchToShopping) addedSoupBatches.add(batchKey);
                   displayedSoupDays.add(dayIndex);
-                } else dayHtml += '<p class="hint" style="margin:4px 0 10px;">Сегодня без супа — предусмотрено второе блюдо.</p>';
+                } else {
+                  const personalSoupPlans = lunchPeople.map(person => ({
+                    person,
+                    plan: personalSoupSchedules.get(person.id)?.[dayIndex] || null,
+                    schedule: personalSoupSchedules.get(person.id) || []
+                  })).filter(item => item.plan && !displayedSoupDays.has(dayIndex));
+
+                  personalSoupPlans.forEach(({ person, plan, schedule }) => {
+                    const batchKey = 'personal-' + person.id + '-' + String(plan.batch) + '-' + String(plan.soup.id);
+                    const batchServings = schedule.filter(item => item && item.batch === plan.batch).length;
+                    const addBatchToShopping = !addedSoupBatches.has(batchKey);
+                    const portionScale = getAdaptivePortionScale(plan.soup, person, 'lunch', 'soup', true);
+                    const personalSoup = {
+                      ...plan.soup,
+                      portionScale,
+                      plannedServings: 1
+                    };
+                    dayHtml += renderLunchDish(personalSoup, 'Первое', getPersonLabel(person));
+                    if (addBatchToShopping) {
+                      selectedDishes.push({
+                        ...plan.soup,
+                        portionScale,
+                        plannedServings: batchServings
+                      });
+                      addedSoupBatches.add(batchKey);
+                    }
+                  });
+
+                  if (personalSoupPlans.length) {
+                    displayedSoupDays.add(dayIndex);
+                  } else {
+                    dayHtml += '<p class="hint" style="margin:4px 0 10px;">Сегодня без супа — предусмотрено второе блюдо.</p>';
+                  }
+                }
               } else {
                 lunchPeople.forEach(person => {
                   const candidates = rankDishesForPerson(getMealCandidates(getDishesForPerson(lunchPool, person), 'lunch'), person);
