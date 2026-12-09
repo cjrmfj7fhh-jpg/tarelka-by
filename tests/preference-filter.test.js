@@ -63,3 +63,37 @@ test('an adapted dish remains available when its final ingredients respect disli
   assert.equal(result.length, 1);
   assert.deepEqual(result[0].ingredients, ['tofu']);
 });
+
+
+const dietStart = html.indexOf('    function isDishCompatibleWithDiet(');
+const dietEnd = html.indexOf('    function isDishCompatibleWithPerson(', dietStart);
+if (dietStart < 0 || dietEnd < 0) {
+  throw new Error('Could not locate the shared diet compatibility predicate');
+}
+const dietSource = html.slice(dietStart, dietEnd);
+const isDishCompatibleWithDiet = new Function(dietSource + '\\nreturn isDishCompatibleWithDiet;')();
+
+test('personal fallback rejects meat dishes for vegetarian profiles', () => {
+  assert.equal(isDishCompatibleWithDiet({ tags: ['meat'] }, { dietType: 'vegetarian' }), false);
+});
+
+test('personal fallback rejects animal products for vegan profiles unless tagged vegan', () => {
+  assert.equal(isDishCompatibleWithDiet({ tags: ['vegetarian'] }, { dietType: 'vegan' }), false);
+  assert.equal(isDishCompatibleWithDiet({ tags: ['vegan', 'vegetarian'] }, { dietType: 'vegan' }), true);
+});
+
+test('pescetarian profiles accept fish, seafood and plant-based dishes only', () => {
+  assert.equal(isDishCompatibleWithDiet({ tags: ['fish'] }, { dietType: 'fish' }), true);
+  assert.equal(isDishCompatibleWithDiet({ tags: ['seafood'] }, { dietType: 'fish' }), true);
+  assert.equal(isDishCompatibleWithDiet({ tags: ['vegetarian'] }, { dietType: 'fish' }), true);
+  assert.equal(isDishCompatibleWithDiet({ tags: ['meat'] }, { dietType: 'fish' }), false);
+});
+
+test('personal fallback applies diet filtering before allergy adaptation', () => {
+  const start = html.indexOf('    function getDishesForPerson(');
+  const end = html.indexOf('    function getFamilyCompatibleDishes(', start);
+  const source = html.slice(start, end);
+  assert.ok(source.indexOf('.filter(dish => isDishCompatibleWithDiet(dish, person))') >= 0);
+  assert.ok(source.indexOf('.filter(dish => isDishCompatibleWithDiet(dish, person))') <
+    source.indexOf('.map(dish => adaptDishForPerson(dish, person))'));
+});
