@@ -19,4 +19,4 @@ jobs:
         with:
           node-version: 22
       - name: Run allergen engine regression tests
-        run: node --test tests/allergen-engine.test.js
+        run: node --test tests/*.test.js
