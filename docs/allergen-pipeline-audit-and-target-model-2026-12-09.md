@@ -240,6 +240,26 @@ Commit `120ac86b37d0e57e0bcc320f5a1429238fbc0096` changes the rule:
 
 The regression suite in `tests/allergen-engine.test.js` now contains 13 scenarios, including explicit checks for unknown product evidence, unverified labels, unresolved product identity, and intolerance label review. The exact current `allergen-engine.js` source was executed in an isolated JavaScript test harness: **13/13 scenarios passed**.
 
-A GitHub Actions workflow was added at `.github/workflows/allergen-engine-tests.yml` to run `node --test tests/allergen-engine.test.js` on pushes and pull requests to this branch. The workflow's first run completed successfully, but it ran on the workflow-addition commit before the fail-closed engine correction and before the new regression cases were added. No run record was returned for the subsequent engine/test commits, so CI success of the final version is **not yet confirmed**. The 13/13 result above is from the isolated harness, not from GitHub Actions and not from a manual Telegram/iPhone test.
+A GitHub Actions workflow was added at `.github/workflows/allergen-engine-tests.yml` to run `node --test tests/*.test.js` on pushes and pull requests to this branch. The first run passed on the workflow-addition commit, and run **#13** on commit `8a56ea35d47fd6f28233e36b63192ff3756d9bf6` also completed successfully after the fail-closed correction and updated regression tests. The latter run confirms the Node test suite passed. This is not a manual Telegram/iPhone test.
 
 This correction changes `allergen-engine.js`, the regression tests, and test workflow only. It does not change `index.html`, Production, or the Telegram deployment.
+
+
+## 14. Runtime correction — adapt first, then check remaining linked products
+
+A second ordering defect was confirmed: the engine checked linked composite products on the original recipe before applying a recipe-specific adaptation. This prevented an explicit rule from removing an allergenic/unknown dressing or sauce, even when the entire linked ingredient was removed from the final dish.
+
+The engine now:
+1. identifies direct allergen ingredients and applies only explicit recipe-specific removal/replacement rules;
+2. evaluates linked product conflicts against the evolving adapted ingredient list;
+3. permits a linked component to be removed only when the exact component is covered by that recipe's explicit rule;
+4. checks for any additional linked-product conflicts after each removal;
+5. rechecks all allergies and intolerances against the final adapted ingredient list and linked products, including any replacement ingredients.
+
+No unknown component is guessed safe or automatically replaced. If the explicit rule does not remove the unresolved component, or another unresolved component remains, the dish is blocked.
+
+A separate preference bug was also closed: `getDishesForPerson()` now checks dislikes both before and after adaptation. A replacement ingredient cannot silently introduce something the person has marked as disliked.
+
+Regression coverage now includes **17 allergen-engine tests** and **3 preference-filter tests**. The exact test files were executed in an isolated harness against the current fetched source: **20/20 passed**. The full inline application script also passed JavaScript syntax compilation. GitHub Actions run #13 completed successfully for the updated test suite.
+
+These changes remain confined to `audit-confirm-127-recipes`. They do not alter Production or the `main` branch. No manual Telegram UI test has been performed.
