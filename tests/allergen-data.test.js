@@ -133,3 +133,35 @@ test('source-checked berry oatmeal remains available for a nut allergy with labe
     reason.reason === 'product_labels_or_cross_contact_require_review'
   ));
 });
+
+
+test('source-checked avocado toast preserves quail-egg and cereal allergens with label review', () => {
+  const toast = dishes.find(dish => dish.id === 23);
+  assert.ok(toast, 'avocado toast record exists');
+  assert.equal(toast.name, 'Авокадо-тост с перепелиными яйцами');
+  assert.equal(toast.recipeStatus, 'source_checked_test');
+  assert.equal(toast.ingredientDataStatus, 'source_quantities_with_volume_measures');
+  assert.equal(toast.allergenStatus, 'ingredient_list_checked_label_check_required');
+  assert.equal(toast.servings, 1);
+  assert.deepEqual(toast.allergenCandidates, ['eggs', 'gluten_cereals']);
+  assert.equal(toast.caloriesPerServing, 391.8);
+  assert.equal(toast.servingWeightGrams, null);
+  assert.equal(toast.caloriesPer100g, null);
+  assert.equal(toast.source, 'https://www.gastronom.ru/recipe/61675/avokado-tost-s-perepelinymi-iaitsami');
+
+  const result = require('../allergen-engine.js').assessDish({
+    dish: toast,
+    person: { allergies: ['tree_nuts'], intolerances: [] },
+    allergyBlockedIngredients: allergenDictionary,
+    intoleranceBlockedIngredients: {},
+    ingredientMatchesPreference: (ingredient, blocked) =>
+      String(ingredient || '').toLocaleLowerCase('ru') === String(blocked || '').toLocaleLowerCase('ru'),
+    adaptationRules: {},
+    getLinkedProductRestrictionConflict: () => null
+  });
+
+  assert.equal(result.status, 'review_required');
+  assert.ok(result.reviewReasons.some(reason =>
+    reason.reason === 'product_labels_or_cross_contact_require_review'
+  ));
+});
