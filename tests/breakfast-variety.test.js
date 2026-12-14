@@ -6,10 +6,10 @@ const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const start = html.indexOf('    function createDishVarietyPicker()');
 if (start < 0) throw new Error('Missing createDishVarietyPicker');
-const end = html.indexOf('\\n    function ', start + 12);
+const end = html.indexOf('\n    function ', start + 12);
 if (end < 0) throw new Error('Could not locate end of createDishVarietyPicker');
 const createDishVarietyPicker = new Function(
-  html.slice(start, end) + '\\nreturn createDishVarietyPicker;'
+  html.slice(start, end) + '\nreturn createDishVarietyPicker;'
 )();
 
 function planWeek(count) {
