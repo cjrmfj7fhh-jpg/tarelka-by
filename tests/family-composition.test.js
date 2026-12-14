@@ -104,3 +104,59 @@ test('a disliked ingredient in the shared base rejects the family composition', 
   ];
   assert.equal(buildFamilyComposition(veganBaseDish, persons), null);
 });
+
+
+const componentsStart = html.indexOf('    function getFamilyCompositionComponents(');
+const componentsEnd = html.indexOf('    // Перемешиваем варианты', componentsStart);
+if (componentsStart < 0 || componentsEnd < 0) {
+  throw new Error('Could not locate getFamilyCompositionComponents');
+}
+const componentsSource = html.slice(componentsStart, componentsEnd);
+const getFamilyCompositionComponents = new Function(
+  'buildFamilyComposition',
+  'getMealCalorieBudget',
+  'getPersonLabel',
+  componentsSource + '\\nreturn getFamilyCompositionComponents;'
+)(
+  buildFamilyComposition,
+  () => 300,
+  person => person.name || person.id
+);
+
+test('family composition shopping components scale servings for base and only assigned add-ons', () => {
+  const people = [
+    { id: 'vegan', name: 'Вера', dietType: 'vegan', dislikedIngredients: [] },
+    { id: 'omnivore', name: 'Олег', dietType: 'omnivore', dislikedIngredients: [] }
+  ];
+  const dish = {
+    id: 'family-meal',
+    familyComposition: {
+      base: {
+        name: 'Общая основа',
+        ingredients: ['чечевица'],
+        tags: ['vegan'],
+        allergenStatus: 'verified',
+        caloriesPerServing: 200
+      },
+      addOns: [{
+        id: 'meat-addon',
+        name: 'Мясная добавка',
+        eligibleDietTypes: ['omnivore'],
+        ingredients: ['говядина'],
+        tags: ['meat'],
+        allergenStatus: 'verified',
+        caloriesPerServing: 100
+      }]
+    }
+  };
+
+  const components = getFamilyCompositionComponents(dish, people, 2, 'lunch', 'main', false);
+  assert.equal(components.length, 2);
+  const base = components.find(item => item.componentType === 'base');
+  const addOn = components.find(item => item.componentType === 'addOn');
+  assert.equal(base.plannedServings, 4);
+  assert.equal(addOn.plannedServings, 2);
+  assert.deepEqual(addOn.personLabels, ['Олег']);
+  assert.equal(base.portionScale, 1.25);
+  assert.equal(addOn.portionScale, 1);
+});
