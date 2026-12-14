@@ -13640,6 +13640,12 @@
       return false;
     }
 
+    function shouldShowSoupAvailabilityNote(homeLunchPersonCount, frequency, sharedSchedule, personalSchedules) {
+      return Number(homeLunchPersonCount) > 0 &&
+        frequency !== 'never' &&
+        !hasAnyScheduledSoup(sharedSchedule, personalSchedules);
+    }
+
     function buildSoupSchedule(soups) {
       const frequency = state.planning?.soupFrequency || '2-3';
       const targetDays = { daily: 7, alternate: 4, '2-3': 3, weekly: 1, never: 0 }[frequency] ?? 3;
@@ -14131,9 +14137,9 @@
             : '<div class="hint" style="margin-top:8px;">Сумма пока не рассчитана: для части блюд не указаны одновременно калорийность и вес стандартной порции.</div>';
           menuHtml += '<div class="menu-day"><div class="menu-day-title">' + day + '</div>' + dayHtml + daySummary + '</div>';
         });
-        const hasAnySoupPlan = hasAnyScheduledSoup(soupSchedule, personalSoupSchedules);
-        const soupAvailabilityNote = selectedMeals.some(meal => meal.type === 'lunch') &&
-          state.planning?.soupFrequency !== 'never' && !hasAnySoupPlan
+        const soupAvailabilityNote = shouldShowSoupAvailabilityNote(
+          homeLunchPersons.length, state.planning?.soupFrequency, soupSchedule, personalSoupSchedules
+        )
           ? '<p class="hint" style="margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#FFF1E7;">Суп не удалось включить: сейчас нет варианта, который проходит индивидуальные ограничения участников и настройки кухни. Можно проверить составы рецептов или доступные способы приготовления.</p>'
           : '';
         const preferenceNote = (getAllFamilyLikedIngredients().length || getAllFamilyDislikedIngredients().length)
