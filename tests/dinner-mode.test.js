@@ -13,7 +13,7 @@ if (start < 0 || end < 0) {
 
 const source = html.slice(start, end);
 const buildDinnerMealSelections = new Function(
-  source + '\\nreturn buildDinnerMealSelections;'
+  source + '\nreturn buildDinnerMealSelections;'
 )();
 
 const persons = [{ id: 'person-a' }, { id: 'person-b' }];
