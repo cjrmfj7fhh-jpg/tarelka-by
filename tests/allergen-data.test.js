@@ -106,3 +106,30 @@ test('source-checked cheese omelet remains usable for a nut allergy with label r
     reason.reason === 'product_labels_or_cross_contact_require_review'
   ));
 });
+
+
+test('source-checked berry oatmeal remains available for a nut allergy with label review', () => {
+  const oatmeal = dishes.find(dish => dish.id === 1);
+  assert.ok(oatmeal, 'berry oatmeal record exists');
+  assert.equal(oatmeal.recipeStatus, 'source_checked_test');
+  assert.equal(oatmeal.ingredientDataStatus, 'source_quantities_with_volume_measures');
+  assert.equal(oatmeal.allergenStatus, 'ingredient_list_checked_label_check_required');
+  assert.equal(oatmeal.servings, 1);
+  assert.equal(oatmeal.source, 'https://www.gastronom.ru/recipe/61117/ovsyanaya-kasha-s-yagodami');
+
+  const result = require('../allergen-engine.js').assessDish({
+    dish: oatmeal,
+    person: { allergies: ['tree_nuts'], intolerances: [] },
+    allergyBlockedIngredients: allergenDictionary,
+    intoleranceBlockedIngredients: {},
+    ingredientMatchesPreference: (ingredient, blocked) =>
+      String(ingredient || '').toLocaleLowerCase('ru') === String(blocked || '').toLocaleLowerCase('ru'),
+    adaptationRules: {},
+    getLinkedProductRestrictionConflict: () => null
+  });
+
+  assert.equal(result.status, 'review_required');
+  assert.ok(result.reviewReasons.some(reason =>
+    reason.reason === 'product_labels_or_cross_contact_require_review'
+  ));
+});
