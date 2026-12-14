@@ -116,7 +116,7 @@ const getFamilyCompositionComponents = new Function(
   'buildFamilyComposition',
   'getMealCalorieBudget',
   'getPersonLabel',
-  componentsSource + '\\nreturn getFamilyCompositionComponents;'
+  componentsSource + '\nreturn getFamilyCompositionComponents;'
 )(
   buildFamilyComposition,
   () => 300,
