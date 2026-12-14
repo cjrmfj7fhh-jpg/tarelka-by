@@ -13749,6 +13749,31 @@
       };
     }
 
+    function buildDinnerMealSelections(mealIds, persons) {
+      const selected = new Set(Array.isArray(mealIds) ? mealIds : []);
+      const personIds = (Array.isArray(persons) ? persons : []).map(person => person && person.id).filter(Boolean);
+
+      // Shared dinner is one household meal. If stale state contains both modes,
+      // the explicit shared choice takes precedence instead of duplicating dinner.
+      if (selected.has('family-dinner')) {
+        return personIds.length
+          ? [{ group: 'Общий', type: 'dinner', personIds }]
+          : [];
+      }
+
+      // Individual dinner means one independently planned meal per person,
+      // never one "personal" group that accidentally contains the whole family.
+      if (selected.has('self-dinner')) {
+        return personIds.map(personId => ({
+          group: 'Личный',
+          type: 'dinner',
+          personIds: [personId]
+        }));
+      }
+
+      return [];
+    }
+
     function generatePlan() {
       const days = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
       const mealLabels = { breakfast: 'Завтрак', lunch: 'Обед', dinner: 'Ужин' };
@@ -13760,7 +13785,7 @@
       const homeLunchIds = state.persons.filter(person => person.lunchMode === 'home').map(person => person.id);
       if (homeLunchIds.length) selectedMeals.push({ group: 'Общий', type: 'lunch', personIds: homeLunchIds, lunchMode: 'home' });
       state.persons.filter(person => person.lunchMode === 'container').forEach(person => selectedMeals.push({ group: 'Личный', type: 'lunch', personIds: [person.id], lunchMode: 'container' }));
-      state.meals.filter(id => id.endsWith('-dinner')).forEach(id => selectedMeals.push({ group: id.startsWith('family-') ? 'Общий' : 'Личный', type: 'dinner' }));
+      selectedMeals.push(...buildDinnerMealSelections(state.meals, state.persons));
       selectedMeals.sort((a, b) => mealOrder[a.type] - mealOrder[b.type]);
       const compatible = getPreferenceFilteredDishes(getCompatibleDishes());
       const familyCompatible = getFamilyCompatibleDishes(compatible);
