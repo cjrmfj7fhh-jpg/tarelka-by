@@ -79,3 +79,30 @@ test('every linked product component points to an existing ingredient and produc
   }
   assert.deepEqual(errors, []);
 });
+
+
+test('source-checked cheese omelet remains usable for a nut allergy with label review', () => {
+  const omelet = dishes.find(dish => dish.id === 2);
+  assert.ok(omelet, 'cheese omelet record exists');
+  assert.equal(omelet.recipeStatus, 'source_checked_test');
+  assert.equal(omelet.ingredientDataStatus, 'source_quantities_with_volume_measures');
+  assert.equal(omelet.allergenStatus, 'ingredient_list_checked_label_check_required');
+  assert.equal(omelet.servings, 1);
+  assert.equal(omelet.source, 'https://www.maggi.ru/recipes/prostoy-omlet-s-syrom');
+
+  const result = require('../allergen-engine.js').assessDish({
+    dish: omelet,
+    person: { allergies: ['tree_nuts'], intolerances: [] },
+    allergyBlockedIngredients: allergenDictionary,
+    intoleranceBlockedIngredients: {},
+    ingredientMatchesPreference: (ingredient, blocked) =>
+      String(ingredient || '').toLocaleLowerCase('ru') === String(blocked || '').toLocaleLowerCase('ru'),
+    adaptationRules: {},
+    getLinkedProductRestrictionConflict: () => null
+  });
+
+  assert.equal(result.status, 'review_required');
+  assert.ok(result.reviewReasons.some(reason =>
+    reason.reason === 'product_labels_or_cross_contact_require_review'
+  ));
+});
