@@ -13627,6 +13627,15 @@
       return 'Подходящий вариант не найден после проверки ограничений и разнообразия меню.';
     }
 
+    function hasAnyScheduledSoup(sharedSchedule, personalSchedules) {
+      if (Array.isArray(sharedSchedule) && sharedSchedule.some(Boolean)) return true;
+      if (!personalSchedules || typeof personalSchedules.values !== 'function') return false;
+      for (const schedule of personalSchedules.values()) {
+        if (Array.isArray(schedule) && schedule.some(Boolean)) return true;
+      }
+      return false;
+    }
+
     function buildSoupSchedule(soups) {
       const frequency = state.planning?.soupFrequency || '2-3';
       const targetDays = { daily: 7, alternate: 4, '2-3': 3, weekly: 1, never: 0 }[frequency] ?? 3;
@@ -14123,8 +14132,10 @@
             : '<div class="hint" style="margin-top:8px;">Сумма пока не рассчитана: для части блюд не указаны одновременно калорийность и вес стандартной порции.</div>';
           menuHtml += '<div class="menu-day"><div class="menu-day-title">' + day + '</div>' + dayHtml + daySummary + '</div>';
         });
-        const soupAvailabilityNote = selectedMeals.some(meal => meal.type === 'lunch') && soupCandidates.length === 0
-          ? '<p class="hint" style="margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#FFF1E7;">Суп не удалось включить: среди рецептов, подходящих всем участникам и настройкам кухни, сейчас нет доступного варианта. Это не означает, что супы отключены; нужно расширить проверенные способы приготовления или совместимый набор рецептов.</p>'
+        const hasAnySoupPlan = hasAnyScheduledSoup(soupSchedule, personalSoupSchedules);
+        const soupAvailabilityNote = selectedMeals.some(meal => meal.type === 'lunch') &&
+          state.planning?.soupFrequency !== 'never' && !hasAnySoupPlan
+          ? '<p class="hint" style="margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#FFF1E7;">Суп не удалось включить: сейчас нет варианта, который проходит индивидуальные ограничения участников и настройки кухни. Можно проверить составы рецептов или доступные способы приготовления.</p>'
           : '';
         const preferenceNote = (getAllFamilyLikedIngredients().length || getAllFamilyDislikedIngredients().length)
           ? '<p class="hint" style="margin:0 0 14px;">Любимые продукты повышают приоритет блюд, а нелюбимые исключают блюдо из рекомендаций соответствующего человека. Диетические ограничения и аллергии проверяются отдельно для каждого участника; при непроверенном составе блюдо не предлагается человеку с указанной аллергией или непереносимостью.</p>'
