@@ -117,3 +117,39 @@ test('legacy allergy selections migrate to disliked ingredients', async ({ page 
   expect(result.dislikes).toContain('Лук');
   expect(result.hasSeparateAllergyState).toBe(false);
 });
+
+
+test('shared and individual meal candidates respect each participant preference scope', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const first = {
+      id: 1, name: 'Первый', dietType: '',
+      likedIngredients: ['Курица'], dislikedIngredients: ['Орехи'], intolerances: []
+    };
+    const second = {
+      id: 2, name: 'Второй', dietType: '',
+      likedIngredients: ['Орехи'], dislikedIngredients: ['Рыба'], intolerances: []
+    };
+    const nutDish = { id: 'nuts', ingredients: [['Миндальная мука', 20, 'г']], tags: [] };
+    const fishDish = { id: 'fish', ingredients: [['Филе рыбы', 100, 'г']], tags: [] };
+    const plainDish = { id: 'plain', ingredients: [['Рис', 100, 'г']], tags: [] };
+    state.persons = [first, second];
+    return {
+      shared: getFamilyCompatibleDishes([nutDish, fishDish, plainDish]).map(dish => dish.id),
+      firstPersonal: getDishesForPerson([nutDish, fishDish, plainDish], first).map(dish => dish.id),
+      secondPersonal: getDishesForPerson([nutDish, fishDish, plainDish], second).map(dish => dish.id),
+      oldCrossPreferenceGuardRemoved: !generatePlan.toString().includes('hasCrossPersonPreferenceConflict')
+    };
+  });
+
+  expect(result.shared).toEqual(['plain']);
+  expect(result.firstPersonal).toEqual(['fish', 'plain']);
+  expect(result.secondPersonal).toEqual(['nuts', 'plain']);
+  expect(result.oldCrossPreferenceGuardRemoved).toBe(true);
+});
+
+test('menu preference explanation no longer mentions the removed allergen engine', async ({ page }) => {
+  await generateFamilyMenu(page);
+  await expect(page.locator('#resultMenu')).not.toContainText('Известный аллерген');
+  await expect(page.locator('#resultMenu')).toContainText('исключённые продукты');
+});
