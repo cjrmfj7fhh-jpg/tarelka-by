@@ -245,3 +245,33 @@ test('shopping list is built from the shared dishes that passed every participan
   expect(result.shoppingText).toContain('Рис');
   expect(result.shoppingText).not.toContain('Миндальная мука');
 });
+
+
+test('soup recipes preserve dry rice and canned bean purchasing states', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const mushroomSoup = allDishes.find(dish => dish.id === 44);
+    const turkeyMeatballSoup = allDishes.find(dish => dish.id === 47);
+    const minestrone = allDishes.find(dish => dish.id === 48);
+    return {
+      mushroomServings: mushroomSoup?.servings,
+      mushroomSource: mushroomSoup?.source,
+      turkeyRice: turkeyMeatballSoup?.ingredients.find(([name]) => name.includes('Рис')),
+      turkeyMethodMentionsParboil: turkeyMeatballSoup?.preparationNotes?.includes('полуготовности'),
+      minestroneBeans: minestrone?.ingredients.find(([name]) => name.includes('Фасоль белая')),
+      minestroneMethodMentionsRinse: minestrone?.preparationNotes?.includes('промыть'),
+      minestroneVegetarian: minestrone?.tags?.includes('vegetarian'),
+      reviewStatesPreserved: [mushroomSoup, turkeyMeatballSoup, minestrone]
+        .every(dish => dish?.recipeStatus === 'needs_review' && dish?.nutritionStatus === 'estimated')
+    };
+  });
+
+  expect(result.mushroomServings).toBe(5);
+  expect(result.mushroomSource).toBe('https://calorizator.ru/recipes/15046');
+  expect(result.turkeyRice).toEqual(['Рис белый сухой', 50, 'г']);
+  expect(result.turkeyMethodMentionsParboil).toBe(true);
+  expect(result.minestroneBeans).toEqual(['Фасоль белая консервированная', 200, 'г']);
+  expect(result.minestroneMethodMentionsRinse).toBe(true);
+  expect(result.minestroneVegetarian).toBe(false);
+  expect(result.reviewStatesPreserved).toBe(true);
+});
