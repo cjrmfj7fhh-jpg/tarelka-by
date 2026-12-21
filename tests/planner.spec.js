@@ -71,3 +71,34 @@ test('shared dinner never renders multiple dinner dishes for one day', async ({ 
     expect(dinnerSlots, `day index ${i} should contain at most one shared dinner slot`).toBeLessThanOrEqual(1);
   }
 });
+
+
+test('known allergen is surfaced for manual removal without silently rewriting the recipe', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const dish = {
+      id: 999,
+      name: 'Тестовое блюдо',
+      ingredients: [['Арахис', 5, 'г'], ['Огурец', 100, 'г']],
+      recipeStatus: 'needs_review',
+      ingredientDataStatus: 'candidate_needs_review',
+      allergenStatus: 'needs_review',
+      allergens: [],
+      allergenCandidates: []
+    };
+    const person = { allergies: ['peanuts'], intolerances: [], dislikedIngredients: [], dietType: '' };
+    const assessment = getDishAllergenAssessment(dish, person);
+    const prepared = adaptDishForPerson(dish, person);
+    return {
+      status: assessment.status,
+      originalIngredients: dish.ingredients.map(item => item[0]),
+      preparedIngredients: prepared.ingredients.map(item => item[0]),
+      warningIngredients: prepared.allergenWarnings.flatMap(item => item.matchedIngredients)
+    };
+  });
+
+  expect(result.status).toBe('requires_user_action');
+  expect(result.preparedIngredients).toContain('Арахис');
+  expect(result.preparedIngredients).toEqual(result.originalIngredients);
+  expect(result.warningIngredients).toContain('Арахис');
+});
