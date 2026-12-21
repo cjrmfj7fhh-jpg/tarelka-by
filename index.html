@@ -11313,13 +11313,26 @@
       return blocked;
     }
 
-    function isIngredientExcludedFromShoppingByFamilyAllergy(name) {
+    function isIngredientExcludedFromShoppingByFamilyAllergy(name, dish = null) {
       if (!name || typeof name !== 'string') return false;
-      return state.persons.some(person =>
+      const directMatch = state.persons.some(person =>
         [...getPersonAllergyBlockedIngredients(person)].some(blocked =>
           ingredientMatchesPreference(name, blocked) || ingredientMatchesPreference(blocked, name)
         )
       );
+      if (directMatch) return true;
+      // Если аллерген указан в проверке конкретного связанного продукта,
+      // исключаем из покупок весь соответствующий ингредиент/продукт.
+      const links = recipeProductComponentLinks[dish?.id] || {};
+      const linkedProductId = Object.entries(links).find(([ingredientName]) =>
+        ingredientMatchesPreference(name, ingredientName) || ingredientMatchesPreference(ingredientName, name)
+      )?.[1];
+      if (!linkedProductId) return false;
+      const product = ingredientProductCatalog[linkedProductId];
+      const evidence = product?.allergenEvidence || {};
+      return state.persons.some(person => (person.allergies || []).some(allergen =>
+        (evidence.contains || []).includes(allergen) || (evidence.mayContain || []).includes(allergen)
+      ));
     }
 
     function isIngredientBlockedByAllergy(name, person = getActiveTastePerson()) {
@@ -12125,7 +12138,7 @@
           const name = Array.isArray(item) ? item[0] : item;
           if (!name || typeof name !== 'string') return;
           // Не закупаем ингредиенты, совпадающие с аллергенами любого участника семьи.
-          if (isIngredientExcludedFromShoppingByFamilyAllergy(name)) return;
+          if (isIngredientExcludedFromShoppingByFamilyAllergy(name, dish)) return;
           const normalized = normalizeShoppingProduct(name);
           if (!normalized.key) return;
           const quantity = Array.isArray(item) ? Number(item[1]) : NaN;
