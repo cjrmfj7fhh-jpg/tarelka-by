@@ -150,6 +150,10 @@ test('shared and individual meal candidates respect each participant preference 
 
 test('menu preference explanation no longer mentions the removed allergen engine', async ({ page }) => {
   await generateFamilyMenu(page);
+  await page.evaluate(() => {
+    state.persons[0].dislikedIngredients = ['Орехи'];
+    generatePlan();
+  });
   await expect(page.locator('#resultMenu')).not.toContainText('Известный аллерген');
   await expect(page.locator('#resultMenu')).toContainText('исключённые продукты');
 });
