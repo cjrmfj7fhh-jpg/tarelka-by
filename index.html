@@ -769,12 +769,8 @@
     <div class="section-title">🥘 Какие способы приготовления предпочитаешь?</div>
     <div id="cookingMethodsContainer"></div>
     <p class="hint" style="margin:0 0 10px;">Если не отметить ни одного способа, будут допустимы все способы, для которых у тебя есть нужная техника.</p>
-    <div class="section-title">🚫 Аллергены</div>
-    <p class="hint" style="margin:0 0 10px;">Аллергены и непереносимости настраиваются отдельно для каждого взрослого. Если известный аллерген есть в рецепте, приложение предупредит об этом, исключит ингредиент из списка покупок и попросит убрать его из блюда вручную. Непереносимости и неизвестный состав по-прежнему ограничивают подбор.</p>
-    <div id="allergyContainer"></div>
-    <div class="section-title">ℹ️ Непереносимости</div>
+    <div class="section-title">ℹ️ Пищевые непереносимости</div>
     <div id="intoleranceContainer"></div>
-    <p class="hint" style="margin:10px 0 0;">Справочник — ориентир по распространённым аллергенам. Это не подтверждение состава блюда и не гарантия отсутствия перекрёстного контакта.</p>
   </div>
 
   <div class="step" id="step9">
@@ -10099,16 +10095,30 @@
       finalForm: { name: '', messenger: 'Telegram', contact: '', agreement: false }
     };
 
+    const legacyAllergyPreference = {
+      milk: 'Молоко и молочные продукты', eggs: 'Яйца', fish: 'Рыба',
+      crustaceans: 'Морепродукты', peanuts: 'Арахис', soy: 'Соя',
+      tree_nuts: 'Орехи', celery: 'Сельдерей', mustard: 'Горчица',
+      sesame: 'Кунжут', sulphites: 'Сульфиты', lupin: 'Люпин',
+      molluscs: 'Моллюски', buckwheat: 'Гречка', corn: 'Кукуруза',
+      mushrooms: 'Грибы', gluten_cereals: 'Глютен'
+    };
+
     function initPersons() {
       const oldPersons = state.persons;
       state.persons = [];
       for (let i = 1; i <= state.adultsCount; i++) {
         const existing = oldPersons[i-1];
+        const migratedDislikes = [...(existing?.dislikedIngredients || [])];
+        (existing?.allergies || []).forEach(id => {
+          const preference = legacyAllergyPreference[id];
+          if (preference && !migratedDislikes.includes(preference)) migratedDislikes.push(preference);
+        });
         state.persons.push({
           id: i, name: existing ? (existing.name || '') : '', gender: existing ? existing.gender : (i === 1 ? 'male' : 'female'), breakfastMode: existing?.breakfastMode || 'shared', lunchMode: existing?.lunchMode || 'home',
           mode: existing ? existing.mode : 'calc', calories: existing ? existing.calories : 2000, activity: existing ? existing.activity : 1.2,
           age: existing ? existing.age : '', height: existing ? existing.height : '', weight: existing ? existing.weight : '',
-          goal: existing ? existing.goal : 'maintain', dietType: existing ? existing.dietType : '', allergies: existing ? existing.allergies : [], intolerances: existing ? (existing.intolerances || []) : [], likedIngredients: existing ? (existing.likedIngredients || []) : [], dislikedIngredients: existing ? (existing.dislikedIngredients || []) : []
+          goal: existing ? existing.goal : 'maintain', dietType: existing ? existing.dietType : '', intolerances: existing ? (existing.intolerances || []) : [], likedIngredients: existing ? (existing.likedIngredients || []) : [], dislikedIngredients: migratedDislikes
         });
       }
     }
@@ -10182,7 +10192,7 @@
       if (state.step === 5) renderPersons();
       if (state.step === 6) renderDietTypes();
       if (state.step === 7) renderTastePreferences();
-      if (state.step === 8) renderAllergiesAndEquipment();
+      if (state.step === 8) renderRestrictionsAndEquipment();
       
       if (state.step === 9) { document.getElementById('btnNext').textContent = 'Сформировать меню →'; document.getElementById('btnNext').classList.add('active'); }
       else if (state.step < 9) { document.getElementById('btnNext').textContent = 'Далее →'; validateNextBtn(); }
@@ -10397,9 +10407,7 @@
       if (person.dietType === 'vegan' && !tags.includes('vegan')) return false;
       if (person.dietType === 'vegetarian' && !tags.includes('vegetarian') && !tags.includes('vegan')) return false;
       if (person.dietType === 'fish' && !['fish', 'seafood', 'vegetarian', 'vegan'].some(tag => tags.includes(tag))) return false;
-      // Известный аллерген допускается только как явно помеченный вариант,
-      // требующий ручного исключения ингредиента. Неизвестный состав блокируется.
-      return getDishAllergenAssessment(dish, person).status !== 'blocked';
+      return getDishRestrictionAssessment(dish, person).status !== 'blocked';
     }
 
     function isDishCompatibleWithKitchen(dish) {
@@ -10705,7 +10713,18 @@
       'Мясо': ['куриц', 'индейк', 'говядин', 'свинин', 'баранин', 'кролик', 'утк', 'теля', 'фарш'],
       'Рыба': ['лосос', 'сёмг', 'семг', 'форел', 'треск', 'судак', 'скумбри', 'сельд', 'тунец', 'щук', 'окун', 'минта', 'хек', 'камбал', 'палтус', 'дорадо', 'сибас'],
       'Морепродукты': ['кревет', 'кальмар', 'мид', 'осьминог', 'устриц', 'гребеш'],
-      'Орехи': ['миндал', 'фундук', 'грецк', 'кешью', 'фисташ', 'пекан', 'макадам', 'кедров'],
+      'Орехи': ['миндал', 'фундук', 'грецк', 'кешью', 'фисташ', 'пекан', 'макадам', 'кедров', 'бразильск', 'марципан', 'орехов', 'миндальн'],
+      'Арахис': ['арахис'],
+      'Рыба': ['лосос', 'сёмг', 'семг', 'форел', 'треск', 'судак', 'скумбри', 'сельд', 'тунец', 'щук', 'окун', 'минта', 'хек', 'камбал', 'палтус', 'дорад', 'сибас', 'рыбн'],
+      'Морепродукты': ['кревет', 'кальмар', 'мид', 'осьминог', 'устриц', 'гребеш', 'краб', 'лобстер', 'лангуст', 'рак'],
+      'Молоко и молочные продукты': ['молок', 'сливк', 'сметан', 'творог', 'сыр', 'фет', 'моцарел', 'йогурт', 'кефир', 'ряжен', 'сыворот', 'казеин', 'масло сливочн'],
+      'Глютен': ['пшен', 'рож', 'ячмен', 'солод', 'спельт', 'полб', 'тритикал', 'манк', 'булгур', 'кускус', 'сейтан'],
+      'Соя': ['соев', 'тофу', 'тамари'],
+      'Сельдерей': ['сельдер'],
+      'Горчица': ['горчиц'],
+      'Сульфиты': ['сульфит', 'диоксид серы', 'метабисульфит'],
+      'Люпин': ['люпин'],
+      'Моллюски': ['кальмар', 'мид', 'устриц', 'осьминог', 'гребеш', 'улитк', 'вонгол'],
       'Бобовые': ['нут', 'чечевиц', 'фасол', 'горох', 'соя', 'маш'],
       'Цитрусовые': ['лимон', 'апельсин', 'мандарин', 'грейпфрут', 'лайм']
     };
@@ -10762,11 +10781,8 @@
     }
 
     function getDishesForPerson(dishes, person) {
-      // Нелюбимый ингредиент исключает блюдо для конкретного человека.
-      // Если известный аллерген можно удалить по явному правилу, возвращаем
-      // отдельную адаптированную копию рецепта — исходный рецепт не меняется.
-      return dishes.map(dish => adaptDishForPerson(dish, person)).filter(dish =>
-        Boolean(dish) && !dishContainsDislikedIngredient(dish, person)
+      return dishes.filter(dish =>
+        isDishCompatibleWithPerson(dish, person) && !dishContainsDislikedIngredient(dish, person)
       );
     }
 
@@ -10914,45 +10930,9 @@
       return shuffled;
     }
 
-    function getAllergenIngredientSharePercent(dish, ingredientNames) {
-      const rows = Array.isArray(dish?.ingredients) ? dish.ingredients : [];
-      if (!rows.length || !ingredientNames?.length) return null;
-      const toGrams = item => {
-        if (!Array.isArray(item) || !Number.isFinite(Number(item[1])) || Number(item[1]) <= 0) return null;
-        const unit = String(item[2] || '').toLocaleLowerCase('ru').trim().replace(/ё/g, 'е');
-        const factors = { 'г': 1, 'гр': 1, 'грамм': 1, 'грамма': 1, 'граммов': 1, 'кг': 1000, 'килограмм': 1000, 'мг': 0.001 };
-        return Object.prototype.hasOwnProperty.call(factors, unit) ? Number(item[1]) * factors[unit] : null;
-      };
-      const quantities = rows.map(toGrams);
-      if (quantities.some(value => value === null)) return null;
-      const total = quantities.reduce((sum, value) => sum + value, 0);
-      if (!total) return null;
-      const allergenTotal = rows.reduce((sum, item, index) => {
-        const name = item[0];
-        return sum + (ingredientNames.some(target => ingredientMatchesPreference(name, target)) ? quantities[index] : 0);
-      }, 0);
-      return Math.round(allergenTotal / total * 1000) / 10;
-    }
-
-    function getDishAllergenShareScore(dish, persons) {
-      const shares = [];
-      for (const person of persons) {
-        const assessment = getDishAllergenAssessment(dish, person);
-        if (assessment.status === 'blocked') return Number.POSITIVE_INFINITY;
-        if (assessment.status === 'requires_user_action') {
-          const names = assessment.warnings.flatMap(item => item.matchedIngredients);
-          const share = getAllergenIngredientSharePercent(dish, names);
-          if (share === null) return Number.POSITIVE_INFINITY;
-          shares.push(share);
-        }
-      }
-      return shares.length ? Math.max(...shares) : 0;
-    }
-
     function rankDishesForPerson(dishes, person) {
       const liked = person.likedIngredients || [];
       return shuffleDishes(dishes).sort((a, b) =>
-        getDishAllergenShareScore(a, [person]) - getDishAllergenShareScore(b, [person]) ||
         getDishPreferenceMatches(b, liked).length -
         getDishPreferenceMatches(a, liked).length
       );
@@ -10961,7 +10941,6 @@
     function rankDishesForFamily(dishes) {
       const liked = getAllFamilyLikedIngredients();
       return shuffleDishes(dishes).sort((a, b) =>
-        getDishAllergenShareScore(a, state.persons) - getDishAllergenShareScore(b, state.persons) ||
         getDishPreferenceMatches(b, liked).length -
         getDishPreferenceMatches(a, liked).length
       );
@@ -10975,32 +10954,11 @@
       { name: 'Фрукты и ягоды', items: ['Яблоки','Бананы','Груши','Апельсины','Мандарины','Лимон','Киви','Нектарины','Персики','Виноград','Клубника','Малина','Черника','Смородина','Вишня'] },
       { name: 'Крупы, бобовые и макароны', items: ['Гречка','Рис','Овсянка','Булгур','Кускус','Пшено','Перловка','Макароны','Чечевица','Нут','Фасоль','Горох','Кукуруза'] },
       { name: 'Орехи, семена и добавки', items: ['Грецкие орехи','Миндаль','Фундук','Кешью','Арахис','Семечки подсолнечника','Тыквенные семечки','Кунжут','Семена чиа','Лён','Кокос'] },
-      { name: 'Хлеб, соусы и прочее', items: ['Пшеничный хлеб','Ржаной хлеб','Лаваш','Мёд','Сахар','Оливковое масло','Соевый соус','Томатный соус','Горчица','Майонез','Хумус','Тофу','Базилик','Острый перец'] }
+      { name: 'Хлеб, соусы и прочее', items: ['Пшеничный хлеб','Ржаной хлеб','Лаваш','Мёд','Сахар','Оливковое масло','Соевый соус','Томатный соус','Горчица','Майонез','Хумус','Тофу','Базилик','Острый перец'] },
+      { name: 'Продукты для исключения', items: ['Орехи','Рыба','Морепродукты','Молоко и молочные продукты','Глютен','Соя','Сельдерей','Горчица','Сульфиты','Люпин','Моллюски'] }
     ];
 
-    // Аллергии имеют приоритет над вкусовыми предпочтениями.
-    // Если продукт выбран как любимый, а затем добавлена соответствующая аллергия,
-    // он удаляется из любимых и не восстанавливается автоматически при снятии аллергии.
-    const allergyBlockedIngredients = {
-      milk: ['Молоко','Сухое молоко','Молочный порошок','Сыворотка','Сухая сыворотка','Казеин','Казеинат','Лактальбумин','Лактоглобулин','Молочный белок','Сливки','Сметана','Творог','Сыр','Фета','Фетакса','Моцарелла','Йогурт','Кефир','Ряженка','Сливочное масло','Масло сливочное','Молочный жир','Сливочное масло гхи'],
-      eggs: ['Яйца','Яичный порошок','Яичный белок','Яичный желток','Альбумин','Овальбумин','Лизоцим'],
-      fish: ['Лосось','Сёмга','Семга','Форель','Треска','Судак','Скумбрия','Сельдь','Тунец','Щука','Окунь','Минтай','Хек','Камбала','Палтус','Рыбный соус','Рыбный бульон'],
-      crustaceans: ['Креветки','Краб','Крабовое мясо','Лобстер','Лангуст','Рак'],
-      soy: ['Тофу','Соевый соус','Соевые бобы','Соевый белок','Соевый изолят','Соёвая мука','Соевый лецитин'],
-      peanuts: ['Арахис','Арахисовая паста','Арахисовая мука','Арахисовое масло','Арахисовый белок'],
-      tree_nuts: ['Орехи','Ореховая смесь','Ореховая паста','Ореховая мука','Грецкие орехи','Орехи грецкие','Миндаль','Миндальная мука','Миндальная паста','Фундук','Фундучная мука','Кешью','Фисташки','Пекан','Бразильский орех','Макадамия','Кедровые орехи','Кедровый орех','Марципан'],
-      sesame: ['Кунжут','Семена кунжута','Кунжутная паста','Тахини','Кунжутное масло'],
-      buckwheat: ['Гречка','Гречневая мука','Гречневые хлопья'],
-      corn: ['Кукуруза','Кукурузная мука','Кукурузный крахмал','Кукурузные хлопья','Кукурузный сироп'],
-      mushrooms: ['Грибы','Шампиньоны','Вешенки','Лисички','Белые грибы','Грибной порошок'],
-      gluten_cereals: ['Пшеница','Пшеничная мука','Пшеничный хлеб','Пшеничные сухари','Панировочные сухари','Рожь','Ржаная мука','Ржаной хлеб','Ячмень','Ячменная мука','Перловка','Солод','Пшеничный солод','Спельта','Полба','Тритикале','Манка','Манная крупа','Булгур','Кускус','Макароны','Лаваш','Пшеничный крахмал','Сейтан'],
-      celery: ['Сельдерей','Корень сельдерея','Стебель сельдерея','Семена сельдерея','Сельдерей сушёный','Сельдерей сушеный','Сельдерейная соль'],
-      mustard: ['Горчица','Горчичный порошок','Семена горчицы','Горчичное масло','Горчичный соус'],
-      sulphites: ['Диоксид серы','Сульфиты','Метабисульфит натрия','Метабисульфит калия'],
-      lupin: ['Люпин','Мука из люпина','Люпиновая мука','Белок люпина'],
-      molluscs: ['Кальмары','Мидии','Устрицы','Осьминог','Морской гребешок','Улитки','Вонголе']
-    };
-
+    // Непереносимости остаются отдельным техническим ограничением.
     // Непереносимости проверяются отдельно от аллергий: наличие, например,
     // непереносимости лактозы не должно автоматически трактоваться как аллергия на все продукты.
     const intoleranceBlockedIngredients = {
@@ -11106,241 +11064,45 @@
       }
     };
 
-    function getLinkedProductRestrictionConflict(dish, restrictionKey, restrictionType = 'allergy') {
+    function getLinkedProductRestrictionConflict(dish, restrictionKey) {
       const links = recipeProductComponentLinks[dish?.id] || {};
       for (const [ingredientName, productId] of Object.entries(links)) {
         const product = ingredientProductCatalog[productId];
-        if (!product) {
-          return { reason: 'unresolved_linked_product', ingredient: ingredientName, productId };
-        }
-        const evidence = product.allergenEvidence || {};
-        const contains = Array.isArray(evidence.contains) ? evidence.contains : [];
-        const mayContain = Array.isArray(evidence.mayContain) ? evidence.mayContain : [];
-        const unknown = Array.isArray(evidence.unknown) ? evidence.unknown : [];
-        if (restrictionType === 'allergy') {
-          if (contains.includes(restrictionKey)) {
-            return { reason: 'linked_product_contains_allergen', ingredient: ingredientName, product: product.canonicalName, productId };
-          }
-          if (mayContain.includes(restrictionKey)) {
-            return { reason: 'linked_product_may_contain_allergen', ingredient: ingredientName, product: product.canonicalName, productId };
-          }
-          if (unknown.includes(restrictionKey)) {
-            return { reason: 'linked_product_allergen_unknown', ingredient: ingredientName, product: product.canonicalName, productId };
-          }
-        } else if (product.labelRequired && product.labelStatus !== 'label_verified') {
-          return { reason: 'linked_product_label_unverified_for_intolerance', ingredient: ingredientName, product: product.canonicalName, productId };
-        }
-        // Введённые пользователем марка и вариант — это идентификация, не доказательство состава.
-        // До проверки конкретной этикетки составной продукт не считается подтверждённо безопасным.
-        if (restrictionType !== 'allergy' && product.labelRequired && product.labelStatus !== 'label_verified') {
-          return { reason: 'linked_product_label_unverified', ingredient: ingredientName, product: product.canonicalName, productId };
-        }
-        if (restrictionType === 'allergy' && product.labelRequired && product.labelStatus !== 'label_verified') {
+        if (!product) return { reason: 'unresolved_linked_product', ingredient: ingredientName, productId };
+        if (product.labelRequired && product.labelStatus !== 'label_verified') {
           return { reason: 'linked_product_label_unverified', ingredient: ingredientName, product: product.canonicalName, productId };
         }
       }
       return null;
     }
 
-    function getDishAllergenAssessment(dish, person) {
-      const allergies = person?.allergies || [];
+    function getDishRestrictionAssessment(dish, person) {
       const intolerances = person?.intolerances || [];
-      if (!allergies.length && !intolerances.length) return { status: 'clear', warnings: [] };
+      if (!intolerances.length) return { status: 'clear' };
       const ingredientNames = Array.isArray(dish.ingredients)
         ? dish.ingredients.map(item => Array.isArray(item) ? item[0] : item).filter(Boolean)
         : [];
-      const warnings = [];
-      if (!ingredientNames.length) {
-        return { status: 'blocked', reason: 'missing_ingredient_list', warnings: [] };
-      }
-
-      // Непереносимость остаётся строгим исключением: такой ингредиент нельзя
-      // просто оставить в блюде и убрать только из списка покупок.
+      if (!ingredientNames.length) return { status: 'blocked', reason: 'missing_ingredient_list' };
       for (const intolerance of intolerances) {
-        const linkedProductConflict = getLinkedProductRestrictionConflict(dish, intolerance, 'intolerance');
-        if (linkedProductConflict) return { status: 'blocked', ...linkedProductConflict, warnings: [] };
+        const linkedProductConflict = getLinkedProductRestrictionConflict(dish, intolerance);
+        if (linkedProductConflict) return { status: 'blocked', ...linkedProductConflict };
         const blockedNames = intoleranceBlockedIngredients[intolerance];
         if (!Array.isArray(blockedNames) || !blockedNames.length) {
-          return { status: 'blocked', reason: 'unsupported_intolerance_type', warnings: [] };
+          return { status: 'blocked', reason: 'unsupported_intolerance_type' };
         }
         const matches = ingredientNames.filter(name =>
           blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
         );
-        if (matches.length) return { status: 'blocked', reason: 'intolerance_ingredient_match', matchedIngredients: matches, warnings: [] };
+        if (matches.length) return { status: 'blocked', reason: 'intolerance_ingredient_match', matchedIngredients: matches };
         if (dish.ingredientDataStatus !== 'verified' || dish.recipeStatus !== 'verified') {
-          return { status: 'blocked', reason: 'unverified_intolerance_composition', warnings: [] };
+          return { status: 'blocked', reason: 'unverified_intolerance_composition' };
         }
       }
-
-      // При аллергии известный ингредиент не скрываем и не заменяем автоматически:
-      // показываем его клиенту как требующий ручного исключения. Если аллерген
-      // не найден, но состав не подтверждён, блюдо не объявляется подходящим.
-      for (const allergen of allergies) {
-        const linkedProductConflict = getLinkedProductRestrictionConflict(dish, allergen, 'allergy');
-        const blockedNames = allergyBlockedIngredients[allergen];
-        if (!Array.isArray(blockedNames) || !blockedNames.length) {
-          return { status: 'blocked', reason: 'unsupported_allergen_type', warnings: [] };
-        }
-        const matches = ingredientNames.filter(name =>
-          blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
-        );
-        const tagged = (dish.allergens || []).includes(allergen) ||
-          (dish.allergenCandidates || []).includes(allergen);
-        if (matches.length) {
-          warnings.push({
-            allergen,
-            matchedIngredients: matches,
-            approximateSharePercent: getAllergenIngredientSharePercent(dish, matches)
-          });
-        } else if (linkedProductConflict &&
-          ['linked_product_contains_allergen', 'linked_product_may_contain_allergen'].includes(linkedProductConflict.reason)) {
-          warnings.push({
-            allergen,
-            matchedIngredients: [linkedProductConflict.ingredient],
-            reviewRequired: false,
-            linkedProductReason: linkedProductConflict.reason
-          });
-        } else if (linkedProductConflict || tagged || dish.recipeStatus !== 'verified' ||
-          dish.ingredientDataStatus !== 'verified' || dish.allergenStatus !== 'verified') {
-          // Неподтверждённые метаданные сами по себе не должны обнулять всё меню.
-          // Показываем отдельное предупреждение о неполной проверке состава;
-          // известные совпадения с аллергеном выше всё равно требуют ручного исключения.
-          warnings.push({
-            allergen,
-            matchedIngredients: [],
-            reviewRequired: true
-          });
-        }
-      }
-      return warnings.some(item => item.matchedIngredients.length)
-        ? { status: 'requires_user_action', warnings }
-        : warnings.length
-          ? { status: 'requires_review', warnings }
-          : { status: 'clear', warnings: [] };
-    }
-
-    function adaptDishForPerson(dish, person) {
-      const assessment = getDishAllergenAssessment(dish, person);
-      if (assessment.status === 'blocked') return null;
-      if (assessment.status === 'clear') return dish;
-      // Не меняем рецепт за пользователя. Сохраняем исходный ингредиент,
-      // показываем предупреждение, а список покупок исключает этот ингредиент.
-      return {
-        ...dish,
-        allergenWarnings: assessment.warnings.filter(item => item.matchedIngredients.length),
-        allergenReviewRequired: assessment.status === 'requires_review' ||
-          assessment.warnings.some(item => item.reviewRequired),
-        allergenAdaptationWarning: 'Исключите отмеченный ингредиент из блюда самостоятельно до приготовления. Проверьте маркировку продукта и возможные следы/перекрёстный контакт. Это предупреждение не подтверждает безопасность блюда.'
-      };
-    }
-
-    // Проверяет весь временно изменённый рецепт, а не только компонент замены.
-    // Это дополнительный допуск к адаптации, не гарантия отсутствия аллергенов/следов.
-    function validateAdaptedDishForPerson(dish, person) {
-      const names = Array.isArray(dish?.ingredients)
-        ? dish.ingredients.map(item => Array.isArray(item) ? item[0] : item).filter(Boolean)
-        : [];
-      if (!names.length) return false;
-      if ((person?.allergies || []).length && (
-        dish.recipeStatus !== 'verified' ||
-        dish.ingredientDataStatus !== 'verified' ||
-        dish.allergenStatus !== 'verified'
-      )) return false;
-      for (const allergy of person?.allergies || []) {
-        const blocked = allergyBlockedIngredients[allergy];
-        if (!Array.isArray(blocked) || !blocked.length) return false;
-        if (names.some(name => blocked.some(item => ingredientMatchesPreference(name, item)))) return false;
-        if (getLinkedProductRestrictionConflict(dish, allergy, 'allergy')) return false;
-      }
-      for (const intolerance of person?.intolerances || []) {
-        const blocked = intoleranceBlockedIngredients[intolerance];
-        if (!Array.isArray(blocked) || !blocked.length) return false;
-        if (names.some(name => blocked.some(item => ingredientMatchesPreference(name, item)))) return false;
-        if (getLinkedProductRestrictionConflict(dish, intolerance, 'intolerance')) return false;
-      }
-      if (dishContainsDislikedIngredient(dish, person)) return false;
-      const tags = dish.tags || [];
-      if (person?.dietType === 'vegan' && !tags.includes('vegan')) return false;
-      if (person?.dietType === 'vegetarian' && !tags.includes('vegetarian') && !tags.includes('vegan')) return false;
-      if (person?.dietType === 'fish' && !['fish', 'seafood', 'vegetarian', 'vegan'].some(tag => tags.includes(tag))) return false;
-      if (!isDishCompatibleWithKitchen(dish)) return false;
-      return true;
-    }
-
-    function formatDishAllergenAdaptationNote(dish) {
-      const warnings = [...(dish?.allergenWarnings || [])];
-      let reviewRequired = Boolean(dish?.allergenReviewRequired);
-      // Для общего блюда предупреждение собирается по всем участникам семьи.
-      state.persons.forEach(person => {
-        const assessment = getDishAllergenAssessment(dish, person);
-        if (assessment.status === 'requires_review') reviewRequired = true;
-        if (assessment.status === 'requires_user_action') {
-          assessment.warnings.forEach(warning => {
-            if (!warning.matchedIngredients.length) {
-              reviewRequired = true;
-              return;
-            }
-            if (!warnings.some(item => item.allergen === warning.allergen &&
-              item.matchedIngredients.join('|') === warning.matchedIngredients.join('|'))) warnings.push(warning);
-          });
-        }
-      });
-      if (!warnings.length && !reviewRequired) return '';
-      if (!warnings.length && reviewRequired) {
-        return '<div class="hint allergen-adaptation-note" role="note"><strong>Состав требует дополнительной проверки.</strong> Приложение пока не подтвердило полный состав и маркировку всех продуктов. Проверьте упаковки и возможные следы аллергенов самостоятельно. Это блюдо не считается подтверждённо безопасным.</div>';
-      }
-      const ingredients = [...new Set(warnings.flatMap(item => item.matchedIngredients))];
-      const knownShares = warnings.map(item => item.approximateSharePercent).filter(value => Number.isFinite(value));
-      const shareNote = knownShares.length
-        ? ' По известным граммовкам это около ' + Math.max(...knownShares).toLocaleString('ru-RU') + '% массы ингредиентов; оценка приблизительная. '
-        : 'Долю аллергена пока нельзя надёжно оценить по имеющимся количествам. ';
-      return '<div class="hint allergen-adaptation-note" role="alert"><strong>В составе есть аллерген:</strong> ' +
-        escapeHtml(ingredients.join(', ')) + '. ' + escapeHtml(shareNote) + 'Уберите этот ингредиент из блюда самостоятельно. ' +
-        '<strong>В список покупок он не попадёт.</strong> ' +
-        escapeHtml(dish?.allergenAdaptationWarning || 'Проверьте маркировку продукта и риск перекрёстного контакта. При аллергии даже малое количество может быть опасно; это блюдо нельзя считать безопасным до исключения аллергена и проверки остальных ингредиентов.') +
-        '</div>';
+      return { status: 'clear' };
     }
 
     function getActiveTastePerson() {
-      return state.persons[state.tastePersonIndex] || state.persons[0] || { likedIngredients: [], dislikedIngredients: [], allergies: [] };
-    }
-
-    function getPersonAllergyBlockedIngredients(person) {
-      const blocked = new Set();
-      (person?.allergies || []).forEach(allergen => {
-        (allergyBlockedIngredients[allergen] || []).forEach(name => blocked.add(name));
-      });
-      return blocked;
-    }
-
-    function isIngredientExcludedFromShoppingByFamilyAllergy(name, dish = null) {
-      if (!name || typeof name !== 'string') return false;
-      const directMatch = state.persons.some(person =>
-        [...getPersonAllergyBlockedIngredients(person)].some(blocked =>
-          ingredientMatchesPreference(name, blocked) || ingredientMatchesPreference(blocked, name)
-        )
-      );
-      if (directMatch) return true;
-      // Если аллерген указан в проверке конкретного связанного продукта,
-      // исключаем из покупок весь соответствующий ингредиент/продукт.
-      const links = recipeProductComponentLinks[dish?.id] || {};
-      const linkedProductId = Object.entries(links).find(([ingredientName]) =>
-        ingredientMatchesPreference(name, ingredientName) || ingredientMatchesPreference(ingredientName, name)
-      )?.[1];
-      if (!linkedProductId) return false;
-      const product = ingredientProductCatalog[linkedProductId];
-      const evidence = product?.allergenEvidence || {};
-      return state.persons.some(person => (person.allergies || []).some(allergen =>
-        (evidence.contains || []).includes(allergen) || (evidence.mayContain || []).includes(allergen)
-      ));
-    }
-
-    function isIngredientBlockedByAllergy(name, person = getActiveTastePerson()) {
-      // Используем тот же словарь синонимов, что и фильтр рецептов:
-      // нельзя добавить в любимые «миндальную муку», если выбрана аллергия на орехи.
-      return [...getPersonAllergyBlockedIngredients(person)].some(item =>
-        ingredientMatchesPreference(name, item) || ingredientMatchesPreference(item, name)
-      );
+      return state.persons[state.tastePersonIndex] || state.persons[0] || { likedIngredients: [], dislikedIngredients: [] };
     }
 
     function getAllFamilyLikedIngredients() {
@@ -11382,7 +11144,6 @@
       person.likedIngredients = person.likedIngredients || [];
       person.dislikedIngredients = person.dislikedIngredients || [];
       if (state.tasteMode === 'love') {
-        if (isIngredientBlockedByAllergy(name, person)) return;
         person.likedIngredients = person.likedIngredients.includes(name)
           ? person.likedIngredients.filter(item => item !== name) : [...person.likedIngredients, name];
         person.dislikedIngredients = person.dislikedIngredients.filter(item => item !== name);
@@ -11437,12 +11198,6 @@
             (getActiveTastePerson().likedIngredients.includes(name) ? ' loved' : '') +
             (getActiveTastePerson().dislikedIngredients.includes(name) ? ' disliked' : '');
           button.textContent = name;
-          const allergyBlocked = isIngredientBlockedByAllergy(name);
-          if (allergyBlocked) {
-            button.disabled = true;
-            button.title = 'Исключено из-за аллергии у члена семьи';
-            button.classList.add('allergy-blocked');
-          }
           button.setAttribute('aria-pressed', String(getActiveTastePerson().likedIngredients.includes(name) || getActiveTastePerson().dislikedIngredients.includes(name)));
           button.addEventListener('click', () => toggleIngredient(name));
           grid.appendChild(button);
@@ -11452,109 +11207,60 @@
       if (!found) container.innerHTML = '<div class="taste-empty">Ничего не найдено. Попробуй другое название.</div>';
     }
 
-    function renderAllergiesAndEquipment() {
-      const allergyContainer = document.getElementById('allergyContainer');
+    function renderRestrictionsAndEquipment() {
       const intoleranceContainer = document.getElementById('intoleranceContainer');
       const equipmentContainer = document.getElementById('equipmentContainer');
       const methodsContainer = document.getElementById('cookingMethodsContainer');
-      allergyContainer.innerHTML = ''; intoleranceContainer.innerHTML = '';
-      equipmentContainer.innerHTML = ''; methodsContainer.innerHTML = '';
-
-      // Категории основаны на распространённой европейской классификации
-      // аллергенов; это справочник приложения, а не юридическое заключение для РБ.
-      const allergens = [
-        { id: 'gluten_cereals', label: '🌾 Злаки с глютеном (пшеница, рожь, ячмень)' },
-        { id: 'crustaceans', label: '🦐 Ракообразные' },
-        { id: 'eggs', label: '🥚 Яйца' },
-        { id: 'fish', label: '🐟 Рыба' },
-        { id: 'peanuts', label: '🥜 Арахис' },
-        { id: 'soy', label: '🫘 Соя' },
-        { id: 'milk', label: '🥛 Молоко и молочные белки' },
-        { id: 'tree_nuts', label: '🌰 Орехи (миндаль, фундук, кешью и др.)' },
-        { id: 'celery', label: '🥬 Сельдерей' },
-        { id: 'mustard', label: '🟡 Горчица' },
-        { id: 'sesame', label: '⚪ Кунжут' },
-        { id: 'sulphites', label: '🍇 Диоксид серы и сульфиты' },
-        { id: 'lupin', label: '🌱 Люпин' },
-        { id: 'molluscs', label: '🦪 Моллюски' },
-        { id: 'buckwheat', label: '🌾 Гречка' },
-        { id: 'corn', label: '🌽 Кукуруза' },
-        { id: 'mushrooms', label: '🍄 Грибы' }
-      ];
+      intoleranceContainer.innerHTML = '';
+      equipmentContainer.innerHTML = '';
+      methodsContainer.innerHTML = '';
       const intolerances = [
         { id: 'lactose', label: '🥛 Непереносимость лактозы' },
         { id: 'gluten_intolerance', label: '🌾 Целиакия / необходимость исключить глютен' }
       ];
       const equipmentList = [
-        { id: 'stove', label: '🔥 Плита' },
-        { id: 'air_fryer', label: '🍟 Аэрогриль' },
-        { id: 'oven', label: '♨️ Духовка' },
-        { id: 'multicooker', label: '🍲 Мультиварка' },
-        { id: 'steamer', label: '♨️ Пароварка' },
-        { id: 'microwave', label: '📡 Микроволновка' },
-        { id: 'electric_grill', label: '🥩 Электрогриль' },
-        { id: 'charcoal_grill', label: '🔥 Мангал' },
+        { id: 'stove', label: '🔥 Плита' }, { id: 'air_fryer', label: '🍟 Аэрогриль' },
+        { id: 'oven', label: '♨️ Духовка' }, { id: 'multicooker', label: '🍲 Мультиварка' },
+        { id: 'steamer', label: '♨️ Пароварка' }, { id: 'microwave', label: '📡 Микроволновка' },
+        { id: 'electric_grill', label: '🥩 Электрогриль' }, { id: 'charcoal_grill', label: '🔥 Мангал' },
         { id: 'blender', label: '🥤 Блендер' }
       ];
       const cookingMethods = [
-        { id: 'boiling', label: '💧 Варка' },
-        { id: 'stewing', label: '🍲 Тушение' },
-        { id: 'frying', label: '🍳 Жарка' },
-        { id: 'baking', label: '♨️ Запекание' },
-        { id: 'steaming', label: '♨️ На пару' },
-        { id: 'grilling', label: '🔥 Гриль' },
+        { id: 'boiling', label: '💧 Варка' }, { id: 'stewing', label: '🍲 Тушение' },
+        { id: 'frying', label: '🍳 Жарка' }, { id: 'baking', label: '♨️ Запекание' },
+        { id: 'steaming', label: '♨️ На пару' }, { id: 'grilling', label: '🔥 Гриль' },
         { id: 'no_cook', label: '🥗 Без термообработки' }
       ];
-
       let eqHtml = '<div class="tag-grid">';
-      equipmentList.forEach(e => { eqHtml += `<div class="tag-item ${state.equipment.includes(e.id) ? 'selected' : ''}" onclick="toggleEquipment('${e.id}')">${e.label}</div>`; });
-      eqHtml += '</div>'; equipmentContainer.innerHTML = eqHtml;
-
+      equipmentList.forEach(item => { eqHtml += `<div class="tag-item ${state.equipment.includes(item.id) ? 'selected' : ''}" onclick="toggleEquipment('${item.id}')">${item.label}</div>`; });
+      equipmentContainer.innerHTML = eqHtml + '</div>';
       let methodHtml = '<div class="tag-grid">';
-      cookingMethods.forEach(m => { methodHtml += `<div class="tag-item ${state.cookingMethods.includes(m.id) ? 'selected' : ''}" onclick="toggleCookingMethod('${m.id}')">${m.label}</div>`; });
-      methodHtml += '</div>'; methodsContainer.innerHTML = methodHtml;
-
+      cookingMethods.forEach(item => { methodHtml += `<div class="tag-item ${state.cookingMethods.includes(item.id) ? 'selected' : ''}" onclick="toggleCookingMethod('${item.id}')">${item.label}</div>`; });
+      methodsContainer.innerHTML = methodHtml + '</div>';
       state.persons.forEach((person, index) => {
-        const card = document.createElement('div'); card.className = 'person-card';
+        const card = document.createElement('div');
+        card.className = 'person-card';
         let html = '<div class="tag-grid">';
-        allergens.forEach(a => { html += `<div class="tag-item ${person.allergies.includes(a.id) ? 'selected' : ''}" onclick="toggleAllergy(${index}, '${a.id}')">${a.label}</div>`; });
-        html += '</div>'; card.innerHTML = `<div class="person-title">${escapeHtml(getPersonLabel(person))}</div>${html}`;
-        allergyContainer.appendChild(card);
-
-        const intoleranceCard = document.createElement('div'); intoleranceCard.className = 'person-card';
-        let intoleranceHtml = '<div class="tag-grid">';
-        intolerances.forEach(item => { intoleranceHtml += `<div class="tag-item ${person.intolerances.includes(item.id) ? 'selected' : ''}" onclick="toggleIntolerance(${index}, '${item.id}')">${item.label}</div>`; });
-        intoleranceHtml += '</div>';
-        intoleranceCard.innerHTML = `<div class="person-title">${escapeHtml(getPersonLabel(person))}</div>${intoleranceHtml}`;
-        intoleranceContainer.appendChild(intoleranceCard);
+        intolerances.forEach(item => {
+          html += `<div class="tag-item ${person.intolerances.includes(item.id) ? 'selected' : ''}" onclick="toggleIntolerance(${index}, '${item.id}')">${item.label}</div>`;
+        });
+        card.innerHTML = `<div class="person-title">${escapeHtml(getPersonLabel(person))}</div>${html}</div>`;
+        intoleranceContainer.appendChild(card);
       });
     }
 
-    function toggleAllergy(index, id) {
-      const p = state.persons[index];
-      const removing = p.allergies.includes(id);
-      p.allergies = removing ? p.allergies.filter(a => a !== id) : [...p.allergies, id];
-      if (!removing) {
-        const blocked = getPersonAllergyBlockedIngredients(p);
-        p.likedIngredients = (p.likedIngredients || []).filter(item =>
-          ![...blocked].some(name => normalizeIngredientText(name) === normalizeIngredientText(item))
-        );
-      }
-      renderAllergiesAndEquipment();
-      renderTastePreferences();
-    }
     function toggleIntolerance(index, id) {
       const p = state.persons[index];
       p.intolerances.includes(id) ? p.intolerances = p.intolerances.filter(a => a !== id) : p.intolerances.push(id);
-      renderAllergiesAndEquipment();
+      renderRestrictionsAndEquipment();
     }
     function toggleEquipment(id) {
       state.equipment.includes(id) ? state.equipment = state.equipment.filter(e => e !== id) : state.equipment.push(id);
-      renderAllergiesAndEquipment();
+      renderRestrictionsAndEquipment();
     }
     function toggleCookingMethod(id) {
       state.cookingMethods.includes(id) ? state.cookingMethods = state.cookingMethods.filter(m => m !== id) : state.cookingMethods.push(id);
-      renderAllergiesAndEquipment();
+      renderRestrictionsAndEquipment();
     }
 
     function validateFinalForm() {
@@ -11910,7 +11616,7 @@
                 const image = typeof dish.image === 'string' ? dish.image : '';
                 return '<article class="menu-dish-card">' + (image ? '<img class="menu-dish-image" src="' + image + '" alt="" loading="lazy">' : '<div class="menu-dish-image menu-dish-placeholder" aria-hidden="true">🍽️</div>') +
                   '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + label + '</span><span class="meal-group-label">' + (isHomeLunch ? 'Обед дома' : 'Ланч-бокс') + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
-                  '<div class="menu-item-name">' + dish.name + '</div>' + formatDishAllergenAdaptationNote(dish) + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, label === 'Второе' ? (personLabel ? 1 : plannedServings) : 1) + '</div></div></article>';
+                  '<div class="menu-item-name">' + dish.name + '</div>' + formatDishProductIdentityNote(dish) + formatDishPreparation(dish) + '<div class="menu-item-cal">' + formatDishNutrition(estimate, label === 'Второе' ? (personLabel ? 1 : plannedServings) : 1) + '</div></div></article>';
               };
               if (!lunchPeople.length) return;
               if (isHomeLunch) {
@@ -12015,7 +11721,7 @@
               return '<article class="menu-dish-card">' +
                 (dishImage ? '<img class="menu-dish-image" src="' + dishImage + '" alt="" loading="lazy">' : '<div class="menu-dish-image menu-dish-placeholder" aria-hidden="true">🍽️</div>') +
                 '<div class="menu-dish-content"><div class="menu-dish-meta"><span class="meal-type-pill">' + mealLabels[meal.type] + '</span><span class="meal-group-label">' + meal.group + (personLabel ? ' · ' + escapeHtml(personLabel) : '') + '</span></div>' +
-                '<div class="menu-item-name">' + dish.name + '</div>' + formatDishAllergenAdaptationNote(dish) + formatDishPreparation(dish) +
+                '<div class="menu-item-name">' + dish.name + '</div>' + formatDishPreparation(dish) +
                 '<div class="menu-item-cal">' + formatDishNutrition(nutritionEstimate, count) +
                 '</div></div></article>';
             };
@@ -12137,8 +11843,6 @@
         dish.ingredients.forEach(item => {
           const name = Array.isArray(item) ? item[0] : item;
           if (!name || typeof name !== 'string') return;
-          // Не закупаем ингредиенты, совпадающие с аллергенами любого участника семьи.
-          if (isIngredientExcludedFromShoppingByFamilyAllergy(name, dish)) return;
           const normalized = normalizeShoppingProduct(name);
           if (!normalized.key) return;
           const quantity = Array.isArray(item) ? Number(item[1]) : NaN;
