@@ -1,4 +1,4 @@
-# Аудит каталога рецептов — 126 записей
+# Аудит каталога рецептов — 125 записей
 
 Дата аудита: 2026-12-21  
 Ветка: `fix/mvp-planner-core-logic`  
@@ -6,14 +6,14 @@
 
 ## Итог инвентаризации
 
-- Всего записей: **126**, уникальность ID ранее подтверждена.
-- `recipeStatus`: 116 `needs_review`, 10 `editorial_draft`.
-- `ingredientDataStatus`: 124 `candidate_needs_review`, 2 отсутствуют.
-- `preparationStatus`: 58 `candidate_needs_review`, **68 отсутствуют**.
-- `nutritionStatus`: 126 `estimated`.
-- `allergenStatus`: 123 `needs_review`, 3 `verified`. Статус аллергена сам по себе не означает, что весь рецепт подтверждён.
+- Всего записей: **125**, уникальность ID подтверждена после объединения ID 108 с ID 38; всего 125 уникальных записей.
+- `recipeStatus`: 115 `needs_review`, 10 `editorial_draft`.
+- `ingredientDataStatus`: 123 `candidate_needs_review`, 2 отсутствуют.
+- `preparationStatus`: 57 `candidate_needs_review`, **68 отсутствуют**.
+- `nutritionStatus`: 125 `estimated`.
+- `allergenStatus`: 122 `needs_review`, 3 `verified`. Статус аллергена сам по себе не означает, что весь рецепт подтверждён.
 - **77** записей не имеют числа порций.
-- **93** записи содержат хотя бы одну строку ингредиента без количества или единицы.
+- **92** записи содержат хотя бы одну строку ингредиента без количества или единицы.
 - **10** записей не имеют ссылки на источник.
 
 ## Критические выводы
