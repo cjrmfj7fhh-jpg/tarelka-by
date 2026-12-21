@@ -102,3 +102,16 @@ test('known allergen is surfaced for manual removal without silently rewriting t
   expect(result.preparedIngredients).toEqual(result.originalIngredients);
   expect(result.warningIngredients).toContain('Арахис');
 });
+
+
+test('shopping exclusion follows every family member allergy', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    toggleAllergy(0, 'peanuts');
+    return {
+      allergenExcluded: isIngredientExcludedFromShoppingByFamilyAllergy('Арахис'),
+      unrelatedIngredientIncluded: !isIngredientExcludedFromShoppingByFamilyAllergy('Огурец')
+    };
+  });
+  expect(result).toEqual({ allergenExcluded: true, unrelatedIngredientIncluded: true });
+});
