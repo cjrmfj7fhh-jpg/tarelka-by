@@ -102,6 +102,32 @@ test('allergy-like exclusions use the ordinary disliked ingredient preference fl
   expect(result.allergySectionRemoved).toBe(true);
 });
 
+test('known allergens in linked packaged products match ordinary disliked ingredients', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const seasoningDish = {
+      id: 111,
+      ingredients: [['MAGGI® Приправа универсальная Букет приправ', 10, 'г']],
+      tags: []
+    };
+    const person = {
+      likedIngredients: [],
+      dislikedIngredients: ['Сельдерей', 'Глютен'],
+      intolerances: [],
+      dietType: ''
+    };
+    return {
+      matches: getDishPreferenceMatches(seasoningDish, person.dislikedIngredients),
+      excluded: getDishesForPerson([seasoningDish], person).length === 0,
+      ordinaryFlowOnly: !('allergies' in person)
+    };
+  });
+
+  expect(result.matches).toEqual(['Сельдерей', 'Глютен']);
+  expect(result.excluded).toBe(true);
+  expect(result.ordinaryFlowOnly).toBe(true);
+});
+
 test('legacy allergy selections migrate to disliked ingredients', async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(() => {
