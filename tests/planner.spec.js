@@ -48,6 +48,7 @@ test('recipe catalogue keeps merged alias and normalized turkey stew timing', as
     const turkeyStew = allDishes.find(dish => dish.id === 114);
     return {
       catalogueCount: allDishes.length,
+      catalogueIds: allDishes.map(dish => dish.id),
       duplicate108Removed: !allDishes.some(dish => dish.id === 108),
       mergedTitlePreserved: meatballSoup?.searchAliases?.includes('Суп с куриными фрикадельками и овощами') ?? false,
       turkeyStewTotalMinutes: turkeyStew?.timeMinutes,
@@ -55,7 +56,7 @@ test('recipe catalogue keeps merged alias and normalized turkey stew timing', as
     };
   });
 
-  expect(result.catalogueCount).toBe(125);
+  expect(result.catalogueCount, JSON.stringify(result)).toBe(125);
   expect(result.duplicate108Removed).toBe(true);
   expect(result.mergedTitlePreserved).toBe(true);
   expect(result.turkeyStewTotalMinutes).toBe(60);
@@ -326,4 +327,75 @@ test('cod fish soup preserves source-grounded ingredient quantities and nutritio
   expect(result.caloriesPer100g).toBe(31.4);
   expect(result.proteinPer100g).toBe(5.2);
   expect(result.equipment).toEqual(['stove']);
+});
+
+test('source-grounded soup recipes keep exact portions and nutrition caveats', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const cauliflower = allDishes.find(dish => dish.id === 49);
+    const shchi = allDishes.find(dish => dish.id === 51);
+    const uncertain = [50, 52, 53, 54].map(id => allDishes.find(dish => dish.id === id));
+    const turkey = allDishes.find(dish => dish.id === 55);
+    return {
+      cauliflower: {
+        name: cauliflower?.name,
+        source: cauliflower?.source,
+        servings: cauliflower?.servings,
+        timeMinutes: cauliflower?.timeMinutes,
+        caloriesPerServing: cauliflower?.caloriesPerServing,
+        ingredients: cauliflower?.ingredients
+      },
+      shchi: {
+        source: shchi?.source,
+        servings: shchi?.servings,
+        timeMinutes: shchi?.timeMinutes,
+        activeTimeMinutes: shchi?.activeTimeMinutes,
+        caloriesPerServing: shchi?.caloriesPerServing,
+        servingWeightGrams: shchi?.servingWeightGrams,
+        ingredients: shchi?.ingredients
+      },
+      uncertainNutrition: uncertain.map(dish => ({
+        id: dish?.id,
+        caloriesPerServing: dish?.caloriesPerServing,
+        caloriesPer100g: dish?.caloriesPer100g,
+        proteinPerServing: dish?.proteinPerServing
+      })),
+      turkey: {
+        source: turkey?.source,
+        servings: turkey?.servings,
+        timeMinutes: turkey?.timeMinutes,
+        caloriesPer100g: turkey?.caloriesPer100g,
+        proteinPer100g: turkey?.proteinPer100g,
+        servingWeightGrams: turkey?.servingWeightGrams
+      }
+    };
+  });
+
+  expect(result.cauliflower.name).toBe('Сливочный суп с цветной капустой');
+  expect(result.cauliflower.source).toBe('https://daily-menu.ru/dailymenu/recipes/view/153865');
+  expect(result.cauliflower.servings).toBe(8);
+  expect(result.cauliflower.timeMinutes).toBe(35);
+  expect(result.cauliflower.caloriesPerServing).toBe(138);
+  expect(result.cauliflower.ingredients).toContainEqual(['Капуста цветная', 500, 'г']);
+
+  expect(result.shchi.source).toBe('https://t-j.ru/classic-schi/');
+  expect(result.shchi.servings).toBe(6);
+  expect(result.shchi.timeMinutes).toBe(120);
+  expect(result.shchi.activeTimeMinutes).toBe(30);
+  expect(result.shchi.caloriesPerServing).toBe(302);
+  expect(result.shchi.servingWeightGrams).toBeNull();
+  expect(result.shchi.ingredients).toContainEqual(['Говядина', 500, 'г']);
+
+  expect(result.uncertainNutrition.every(item =>
+    item.caloriesPerServing === null &&
+    item.caloriesPer100g === null &&
+    item.proteinPerServing === null
+  )).toBe(true);
+
+  expect(result.turkey.source).toBe('https://m.povar.ru/recipes/sup_iz_indeiki_s_vermisheliu-74086.html');
+  expect(result.turkey.servings).toBe(4);
+  expect(result.turkey.timeMinutes).toBe(90);
+  expect(result.turkey.caloriesPer100g).toBe(159);
+  expect(result.turkey.proteinPer100g).toBe(9);
+  expect(result.turkey.servingWeightGrams).toBeNull();
 });
