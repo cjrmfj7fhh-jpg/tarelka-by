@@ -133,3 +133,34 @@ test('lower known allergen share is prioritized over higher share', async ({ pag
   });
   expect(scores[0]).toBeLessThan(scores[1]);
 });
+
+
+test('unverified allergen metadata warns but does not empty the menu pool', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const dish = {
+      id: 998,
+      name: 'Тестовое блюдо без явно указанного ореха',
+      ingredients: [['Рис', 100, 'г'], ['Огурец', 80, 'г']],
+      recipeStatus: 'needs_review',
+      ingredientDataStatus: 'candidate_needs_review',
+      allergenStatus: 'needs_review',
+      allergens: [],
+      allergenCandidates: [],
+      preparationOptions: [{ methods: ['boiling'], equipment: [] }]
+    };
+    const person = { allergies: ['tree_nuts'], intolerances: [], dislikedIngredients: [], dietType: '' };
+    const assessment = getDishAllergenAssessment(dish, person);
+    const prepared = adaptDishForPerson(dish, person);
+    return {
+      status: assessment.status,
+      retained: Boolean(prepared),
+      reviewRequired: Boolean(prepared?.allergenReviewRequired),
+      ingredientNames: prepared?.ingredients.map(item => item[0]) || []
+    };
+  });
+  expect(result.status).toBe('requires_review');
+  expect(result.retained).toBe(true);
+  expect(result.reviewRequired).toBe(true);
+  expect(result.ingredientNames).toContain('Рис');
+});
