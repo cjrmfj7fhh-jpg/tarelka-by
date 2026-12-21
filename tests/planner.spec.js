@@ -157,3 +157,42 @@ test('menu preference explanation no longer mentions the removed allergen engine
   await expect(page.locator('#resultMenu')).not.toContainText('Известный аллерген');
   await expect(page.locator('#resultMenu')).toContainText('исключённые продукты');
 });
+
+
+test('shopping list is built from the shared dishes that passed every participant exclusion', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const originalDishes = [...allDishes];
+    allDishes.splice(0, allDishes.length,
+      {
+        id: 'nut-dinner', name: 'Ужин с миндальной мукой', type: 'dinner', tags: [],
+        ingredients: [['Миндальная мука', 20, 'г'], ['Курица', 200, 'г']],
+        servings: 1, caloriesPerServing: 450, servingWeightGrams: 220,
+        preparationOptions: [{ equipment: ['stove'], methods: ['frying'] }]
+      },
+      {
+        id: 'plain-dinner', name: 'Курица с рисом', type: 'dinner', tags: [],
+        ingredients: [['Рис', 100, 'г'], ['Курица', 200, 'г']],
+        servings: 1, caloriesPerServing: 420, servingWeightGrams: 300,
+        preparationOptions: [{ equipment: ['stove'], methods: ['frying'] }]
+      }
+    );
+    state.persons = [{
+      id: 1, name: 'Участник', dietType: '', breakfastMode: 'skip', lunchMode: 'away',
+      likedIngredients: [], dislikedIngredients: ['Орехи'], intolerances: [], mode: 'know', calories: ''
+    }];
+    state.meals = ['family-dinner'];
+    state.equipment = ['stove'];
+    state.cookingMethods = [];
+    generatePlan();
+    const menuText = document.getElementById('resultMenu').innerText;
+    const shoppingText = document.getElementById('resultShopping').innerText;
+    allDishes.splice(0, allDishes.length, ...originalDishes);
+    return { menuText, shoppingText };
+  });
+
+  expect(result.menuText).toContain('Курица с рисом');
+  expect(result.menuText).not.toContain('Ужин с миндальной мукой');
+  expect(result.shoppingText).toContain('Рис');
+  expect(result.shoppingText).not.toContain('Миндальная мука');
+});
