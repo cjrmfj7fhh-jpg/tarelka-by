@@ -302,3 +302,28 @@ test('broccoli soup recipe keeps source-grounded quantities and hides inconsiste
   expect(result.proteinPerServing).toBeNull();
   expect(result.nutritionNotes).toContain('не согласуются');
 });
+
+test('cod fish soup preserves source-grounded ingredient quantities and nutrition estimate', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const dish = allDishes.find(item => item.id === 45);
+    return {
+      source: dish?.source,
+      servings: dish?.servings,
+      timeMinutes: dish?.timeMinutes,
+      ingredients: dish?.ingredients,
+      caloriesPer100g: dish?.caloriesPer100g,
+      proteinPer100g: dish?.proteinPer100g,
+      equipment: dish?.equipmentCandidates
+    };
+  });
+
+  expect(result.source).toBe('https://calorizator.ru/recipe/10198');
+  expect(result.servings).toBe(12);
+  expect(result.timeMinutes).toBe(30);
+  expect(result.ingredients).toContainEqual(['Филе трески', 1000, 'г']);
+  expect(result.ingredients).toContainEqual(['Корень петрушки', 20, 'г']);
+  expect(result.caloriesPer100g).toBe(31.4);
+  expect(result.proteinPer100g).toBe(5.2);
+  expect(result.equipment).toEqual(['stove']);
+});
