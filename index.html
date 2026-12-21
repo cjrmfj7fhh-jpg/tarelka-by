@@ -10914,9 +10914,45 @@
       return shuffled;
     }
 
+    function getAllergenIngredientSharePercent(dish, ingredientNames) {
+      const rows = Array.isArray(dish?.ingredients) ? dish.ingredients : [];
+      if (!rows.length || !ingredientNames?.length) return null;
+      const toGrams = item => {
+        if (!Array.isArray(item) || !Number.isFinite(Number(item[1])) || Number(item[1]) <= 0) return null;
+        const unit = String(item[2] || '').toLocaleLowerCase('ru').trim().replace(/ё/g, 'е');
+        const factors = { 'г': 1, 'гр': 1, 'грамм': 1, 'грамма': 1, 'граммов': 1, 'кг': 1000, 'килограмм': 1000, 'мг': 0.001 };
+        return Object.prototype.hasOwnProperty.call(factors, unit) ? Number(item[1]) * factors[unit] : null;
+      };
+      const quantities = rows.map(toGrams);
+      if (quantities.some(value => value === null)) return null;
+      const total = quantities.reduce((sum, value) => sum + value, 0);
+      if (!total) return null;
+      const allergenTotal = rows.reduce((sum, item, index) => {
+        const name = item[0];
+        return sum + (ingredientNames.some(target => ingredientMatchesPreference(name, target)) ? quantities[index] : 0);
+      }, 0);
+      return Math.round(allergenTotal / total * 1000) / 10;
+    }
+
+    function getDishAllergenShareScore(dish, persons) {
+      const shares = [];
+      for (const person of persons) {
+        const assessment = getDishAllergenAssessment(dish, person);
+        if (assessment.status === 'blocked') return Number.POSITIVE_INFINITY;
+        if (assessment.status === 'requires_user_action') {
+          const names = assessment.warnings.flatMap(item => item.matchedIngredients);
+          const share = getAllergenIngredientSharePercent(dish, names);
+          if (share === null) return Number.POSITIVE_INFINITY;
+          shares.push(share);
+        }
+      }
+      return shares.length ? Math.max(...shares) : 0;
+    }
+
     function rankDishesForPerson(dishes, person) {
       const liked = person.likedIngredients || [];
       return shuffleDishes(dishes).sort((a, b) =>
+        getDishAllergenShareScore(a, [person]) - getDishAllergenShareScore(b, [person]) ||
         getDishPreferenceMatches(b, liked).length -
         getDishPreferenceMatches(a, liked).length
       );
@@ -10925,6 +10961,7 @@
     function rankDishesForFamily(dishes) {
       const liked = getAllFamilyLikedIngredients();
       return shuffleDishes(dishes).sort((a, b) =>
+        getDishAllergenShareScore(a, state.persons) - getDishAllergenShareScore(b, state.persons) ||
         getDishPreferenceMatches(b, liked).length -
         getDishPreferenceMatches(a, liked).length
       );
@@ -11148,7 +11185,11 @@
         const tagged = (dish.allergens || []).includes(allergen) ||
           (dish.allergenCandidates || []).includes(allergen);
         if (matches.length) {
-          warnings.push({ allergen, matchedIngredients: matches });
+          warnings.push({
+            allergen,
+            matchedIngredients: matches,
+            approximateSharePercent: getAllergenIngredientSharePercent(dish, matches)
+          });
         } else if (tagged || dish.recipeStatus !== 'verified' ||
           dish.ingredientDataStatus !== 'verified' || dish.allergenStatus !== 'verified') {
           return { status: 'blocked', reason: 'unverified_allergy_composition', warnings: [] };
@@ -11219,8 +11260,12 @@
       });
       if (!warnings.length) return '';
       const ingredients = [...new Set(warnings.flatMap(item => item.matchedIngredients))];
+      const knownShares = warnings.map(item => item.approximateSharePercent).filter(value => Number.isFinite(value));
+      const shareNote = knownShares.length
+        ? ' По известным граммовкам это около ' + Math.max(...knownShares).toLocaleString('ru-RU') + '% массы ингредиентов; оценка приблизительная. '
+        : 'Долю аллергена пока нельзя надёжно оценить по имеющимся количествам. ';
       return '<div class="hint allergen-adaptation-note" role="alert"><strong>В составе есть аллерген:</strong> ' +
-        escapeHtml(ingredients.join(', ')) + '. Уберите этот ингредиент из блюда самостоятельно. ' +
+        escapeHtml(ingredients.join(', ')) + '. ' + escapeHtml(shareNote) + 'Уберите этот ингредиент из блюда самостоятельно. ' +
         '<strong>В список покупок он не попадёт.</strong> ' +
         escapeHtml(dish?.allergenAdaptationWarning || 'Проверьте маркировку продукта и риск перекрёстного контакта. При аллергии даже малое количество может быть опасно; это блюдо нельзя считать безопасным до исключения аллергена и проверки остальных ингредиентов.') +
         '</div>';
