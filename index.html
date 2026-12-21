@@ -11132,7 +11132,10 @@
         }
         // Введённые пользователем марка и вариант — это идентификация, не доказательство состава.
         // До проверки конкретной этикетки составной продукт не считается подтверждённо безопасным.
-        if (product.labelRequired && product.labelStatus !== 'label_verified') {
+        if (restrictionType !== 'allergy' && product.labelRequired && product.labelStatus !== 'label_verified') {
+          return { reason: 'linked_product_label_unverified', ingredient: ingredientName, product: product.canonicalName, productId };
+        }
+        if (restrictionType === 'allergy' && product.labelRequired && product.labelStatus !== 'label_verified') {
           return { reason: 'linked_product_label_unverified', ingredient: ingredientName, product: product.canonicalName, productId };
         }
       }
@@ -11174,7 +11177,6 @@
       // не найден, но состав не подтверждён, блюдо не объявляется подходящим.
       for (const allergen of allergies) {
         const linkedProductConflict = getLinkedProductRestrictionConflict(dish, allergen, 'allergy');
-        if (linkedProductConflict) return { status: 'blocked', ...linkedProductConflict, warnings: [] };
         const blockedNames = allergyBlockedIngredients[allergen];
         if (!Array.isArray(blockedNames) || !blockedNames.length) {
           return { status: 'blocked', reason: 'unsupported_allergen_type', warnings: [] };
@@ -11190,7 +11192,15 @@
             matchedIngredients: matches,
             approximateSharePercent: getAllergenIngredientSharePercent(dish, matches)
           });
-        } else if (tagged || dish.recipeStatus !== 'verified' ||
+        } else if (linkedProductConflict &&
+          ['linked_product_contains_allergen', 'linked_product_may_contain_allergen'].includes(linkedProductConflict.reason)) {
+          warnings.push({
+            allergen,
+            matchedIngredients: [linkedProductConflict.ingredient],
+            reviewRequired: false,
+            linkedProductReason: linkedProductConflict.reason
+          });
+        } else if (linkedProductConflict || tagged || dish.recipeStatus !== 'verified' ||
           dish.ingredientDataStatus !== 'verified' || dish.allergenStatus !== 'verified') {
           // Неподтверждённые метаданные сами по себе не должны обнулять всё меню.
           // Показываем отдельное предупреждение о неполной проверке состава;
