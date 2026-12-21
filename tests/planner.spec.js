@@ -93,7 +93,8 @@ test('known allergen is surfaced for manual removal without silently rewriting t
       status: assessment.status,
       originalIngredients: dish.ingredients.map(item => item[0]),
       preparedIngredients: prepared.ingredients.map(item => item[0]),
-      warningIngredients: prepared.allergenWarnings.flatMap(item => item.matchedIngredients)
+      warningIngredients: prepared.allergenWarnings.flatMap(item => item.matchedIngredients),
+      approximateSharePercent: assessment.warnings[0]?.approximateSharePercent
     };
   });
 
@@ -101,6 +102,7 @@ test('known allergen is surfaced for manual removal without silently rewriting t
   expect(result.preparedIngredients).toContain('Арахис');
   expect(result.preparedIngredients).toEqual(result.originalIngredients);
   expect(result.warningIngredients).toContain('Арахис');
+  expect(result.approximateSharePercent).toBeCloseTo(4.8, 1);
 });
 
 
