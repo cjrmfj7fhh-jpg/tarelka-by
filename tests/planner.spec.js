@@ -275,3 +275,30 @@ test('soup recipes preserve dry rice and canned bean purchasing states', async (
   expect(result.minestroneVegetarian).toBe(false);
   expect(result.reviewStatesPreserved).toBe(true);
 });
+
+test('broccoli soup recipe keeps source-grounded quantities and hides inconsistent macros', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const dish = allDishes.find(item => item.id === 43);
+    return {
+      source: dish?.source,
+      servings: dish?.servings,
+      timeMinutes: dish?.timeMinutes,
+      ingredients: dish?.ingredients,
+      equipment: dish?.equipmentCandidates,
+      caloriesPerServing: dish?.caloriesPerServing,
+      proteinPerServing: dish?.proteinPerServing,
+      nutritionNotes: dish?.nutritionNotes
+    };
+  });
+
+  expect(result.source).toBe('https://teloved.com/recept/sup-pyure-iz-brokkoli/');
+  expect(result.servings).toBe(5);
+  expect(result.timeMinutes).toBe(35);
+  expect(result.ingredients).toContainEqual(['Брокколи', 600, 'г']);
+  expect(result.ingredients).toContainEqual(['Сливки 10%', 150, 'г']);
+  expect(result.equipment).toEqual(['stove', 'blender']);
+  expect(result.caloriesPerServing).toBe(154);
+  expect(result.proteinPerServing).toBeNull();
+  expect(result.nutritionNotes).toContain('не согласуются');
+});
