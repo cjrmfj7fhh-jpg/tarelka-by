@@ -10966,103 +10966,7 @@
       gluten_intolerance: ['Пшеница','Пшеничная мука','Пшеничный хлеб','Пшеничные сухари','Рожь','Ржаная мука','Ржаной хлеб','Ячмень','Перловка','Солод','Спельта','Полба','Тритикале','Манка','Манная крупа','Булгур','Кускус','Макароны','Лаваш','Сейтан']
     };
 
-    // Только точечные редакторские адаптации: нельзя автоматически заменять
-    // любой аллерген или угадывать состав заправки по названию блюда.
-    // Правило привязано к конкретному рецепту и ингредиенту из его состава.
-    const allergenAdaptationRules = {
-      7: {
-        milk: {
-          removeIngredients: ['Фета'],
-          replacementIngredients: [],
-          note: 'Фета исключена. Салат можно подать без сыра; вкус и пищевая ценность изменятся.'
-        }
-      },
-      9: {
-        milk: {
-          removeIngredients: ['Сливочное масло'],
-          replacementIngredients: [['Оливковое масло', null, 'для приготовления']],
-          note: 'Сливочное масло заменено оливковым маслом для приготовления стейка.'
-        }
-      },
-      1: {
-        milk: {
-          removeIngredients: ['Молоко 2.5%', 'Сливочное масло'],
-          replacementIngredients: [['Вода', null, 'вместо молока для приготовления каши']],
-          note: 'Молоко заменено водой, сливочное масло исключено. Это меняет вкус и пищевую ценность; проверьте все продукты и условия приготовления.'
-        }
-      },
-      2: {
-        milk: {
-          removeIngredients: ['Молоко', 'Сыр'],
-          replacementIngredients: [],
-          note: 'Молоко и сыр исключены: получается омлет без молочных ингредиентов. Проверьте состав яиц и риск перекрёстного контакта.'
-        }
-      },
-      13: {
-        milk: {
-          removeIngredients: ['Сыр'],
-          replacementIngredients: [],
-          note: 'Сыр исключён из запечённой курицы с овощами; текстура и вкус блюда изменятся.'
-        }
-      },
-      15: {
-        milk: {
-          removeIngredients: ['Молоко 2.5%'],
-          replacementIngredients: [['Вода', null, 'вместо молока']],
-          note: 'Молоко заменено водой. Вкус и пищевая ценность изменятся; кешью и кокос проверяются отдельно.'
-        },
-        tree_nuts: {
-          removeIngredients: ['Кешью'],
-          replacementIngredients: [],
-          note: 'Кешью исключён. Кокос в составе не относится автоматически к древесным орехам, но его индивидуальную переносимость и маркировку нужно проверить отдельно.'
-        }
-      },
-      19: {
-        milk: {
-          removeIngredients: ['Молоко'],
-          replacementIngredients: [['Вода', null, 'вместо молока для приготовления каши']],
-          note: 'Молоко заменено водой. Это меняет вкус и пищевую ценность рисовой каши.'
-        }
-      },
-      105: {
-        milk: {
-          removeIngredients: ['Молоко'],
-          replacementIngredients: [['Вода', null, 'вместо молока в тесте']],
-          note: 'Молоко заменено водой в тесте. Текстура и пищевая ценность могут измениться.'
-        }
-      },
-      33: {
-        tree_nuts: {
-          removeIngredients: ['Орехи', 'Грецкие орехи', 'Орехи грецкие'],
-          replacementIngredients: [],
-          note: 'Орехи исключены. Дополнительную текстуру можно получить за счёт увеличения порции овсяных хлопьев; точное количество нужно уточнить.'
-        }
-      },
-      93: {
-        tree_nuts: {
-          removeIngredients: ['Грецкие орехи', 'Орехи грецкие'],
-          replacementIngredients: [
-            ['Оливковое масло', null, 'по вкусу'],
-            ['Лимонный сок', null, 'по вкусу']
-          ],
-          note: 'Грецкие орехи исключены. Вместо ореховой заправки можно использовать оливковое масло с лимонным соком.'
-        }
-      },
-      98: {
-        tree_nuts: {
-          removeIngredients: ['Грецкие орехи', 'Орехи грецкие'],
-          replacementIngredients: [],
-          note: 'Грецкие орехи исключены; вместо них можно увеличить количество ягод.'
-        }
-      },
-      101: {
-        milk: {
-          removeIngredients: ['Фетакса'],
-          replacementIngredients: [],
-          note: 'Фетакса исключена. Овощную часть салата можно подать без неё; вкус и пищевая ценность изменятся.'
-        }
-      }
-    };
+    // Справочник непереносимостей используется отдельно от вкусовых исключений.
 
     function getLinkedProductRestrictionConflict(dish, restrictionKey) {
       const links = recipeProductComponentLinks[dish?.id] || {};
@@ -11168,8 +11072,10 @@
       document.getElementById('lovedCount').textContent = 'Люблю: ' + person.likedIngredients.length;
       document.getElementById('dislikedCount').textContent = 'Не люблю: ' + person.dislikedIngredients.length;
       document.getElementById('tasteModeHint').textContent = state.tasteMode === 'love'
-        ? 'Отмечай продукты, которые тебе нравятся. Они будут приоритетом при составлении меню.'
-        : 'Отмечай продукты, которые не хочешь видеть в меню. Они будут исключены из подбора.';
+        ? 'Отмечай продукты, которые тебе нравятся. Они будут повышать приоритет подходящих блюд.'
+        : 'Отмечай продукты, которые нужно исключить. Блюда с этими ингредиентами не попадут в меню этого участника.';
+      const exclusionNote = document.getElementById('tasteExclusionNote');
+      if (exclusionNote) exclusionNote.textContent = 'Исключение работает по ингредиентам, указанным в рецепте. Состав готовых продуктов и возможные следы других ингредиентов нужно проверять по упаковке.';
       renderIngredientCatalog();
       renderIngredientProductPicker();
     }
@@ -11412,7 +11318,7 @@
       return dishes.filter(dish =>
         dish.type === mealType &&
         !isSoupDish(dish) &&
-        (!isSaladDish(dish) || (mealType === 'dinner' && Array.isArray(dish.allergenAdaptations) && dish.allergenAdaptations.length > 0))
+        true
       );
     }
 
@@ -11704,10 +11610,10 @@
             const mealPeople = (meal.personIds || state.persons.map(person => person.id)).map(id => state.persons.find(person => person.id === id)).filter(Boolean);
             const renderMealCard = (dish, personLabel = '') => {
               if (!dish) {
-                const person = personLabel ? mealPeople.find(item => getPersonLabel(item) === personLabel) : null;
-                const hasRestrictions = Boolean(person && ((person.allergies || []).length || (person.intolerances || []).length));
-                const reason = hasRestrictions
-                  ? 'Нет рецепта с подтверждённым составом для указанных ограничений'
+                        const person = personLabel ? mealPeople.find(item => getPersonLabel(item) === personLabel) : null;
+                const hasIntolerances = Boolean(person && (person.intolerances || []).length);
+                const reason = hasIntolerances
+                  ? 'Нет рецепта, подходящего под выбранные непереносимости'
                   : 'Подходящего рецепта пока нет';
                 return '<div class="menu-item"><span class="menu-item-name">' +
                   (personLabel ? escapeHtml(personLabel) + ' — ' : '') + mealLabels[meal.type] +
