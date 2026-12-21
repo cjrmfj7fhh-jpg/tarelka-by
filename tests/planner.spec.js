@@ -164,3 +164,49 @@ test('unverified allergen metadata warns but does not empty the menu pool', asyn
   expect(result.reviewRequired).toBe(true);
   expect(result.ingredientNames).toContain('Рис');
 });
+
+
+test('allergy-like exclusions use the ordinary disliked ingredient preference flow', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const person = {
+      likedIngredients: [],
+      dislikedIngredients: ['Орехи'],
+      intolerances: [],
+      dietType: ''
+    };
+    const nutDish = { ingredients: [['Миндальная мука', 20, 'г']], tags: [] };
+    const plainDish = { ingredients: [['Рис', 100, 'г']], tags: [] };
+    return {
+      almondMatches: ingredientMatchesPreference('Миндальная мука', 'Орехи'),
+      walnutMatches: ingredientMatchesPreference('Грецкие орехи', 'Орехи'),
+      sesameDoesNotMatch: !ingredientMatchesPreference('Кунжут', 'Орехи'),
+      filteredDishNames: getDishesForPerson([nutDish, plainDish], person).map(dish => dish.ingredients[0][0]),
+      allergySectionRemoved: !document.body.innerText.includes('Аллергены') &&
+        !document.getElementById('allergyContainer') &&
+        typeof toggleAllergy === 'undefined'
+    };
+  });
+
+  expect(result.almondMatches).toBe(true);
+  expect(result.walnutMatches).toBe(true);
+  expect(result.sesameDoesNotMatch).toBe(true);
+  expect(result.filteredDishNames).toEqual(['Рис']);
+  expect(result.allergySectionRemoved).toBe(true);
+});
+
+test('legacy allergy selections migrate to disliked ingredients', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    state.persons = [{ allergies: ['tree_nuts'], dislikedIngredients: ['Лук'] }];
+    state.adultsCount = 1;
+    initPersons();
+    return {
+      dislikes: state.persons[0].dislikedIngredients,
+      hasSeparateAllergyState: Object.prototype.hasOwnProperty.call(state.persons[0], 'allergies')
+    };
+  });
+  expect(result.dislikes).toContain('Орехи');
+  expect(result.dislikes).toContain('Лук');
+  expect(result.hasSeparateAllergyState).toBe(false);
+});
