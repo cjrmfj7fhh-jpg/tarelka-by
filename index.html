@@ -10397,9 +10397,9 @@
       if (person.dietType === 'vegan' && !tags.includes('vegan')) return false;
       if (person.dietType === 'vegetarian' && !tags.includes('vegetarian') && !tags.includes('vegan')) return false;
       if (person.dietType === 'fish' && !['fish', 'seafood', 'vegetarian', 'vegan'].some(tag => tags.includes(tag))) return false;
-      // Для общего блюда допускаем только вариант без необходимости персональной адаптации.
-      // Адаптируемые рецепты выдаются отдельно конкретному человеку.
-      return getDishAllergenAssessment(dish, person).status === 'clear';
+      // Известный аллерген допускается только как явно помеченный вариант,
+      // требующий ручного исключения ингредиента. Неизвестный состав блокируется.
+      return getDishAllergenAssessment(dish, person).status !== 'blocked';
     }
 
     function isDishCompatibleWithKitchen(dish) {
@@ -11105,51 +11105,42 @@
     function getDishAllergenAssessment(dish, person) {
       const allergies = person?.allergies || [];
       const intolerances = person?.intolerances || [];
-      if (!allergies.length && !intolerances.length) return { status: 'clear', adaptations: [] };
+      if (!allergies.length && !intolerances.length) return { status: 'clear', warnings: [] };
       const ingredientNames = Array.isArray(dish.ingredients)
         ? dish.ingredients.map(item => Array.isArray(item) ? item[0] : item).filter(Boolean)
         : [];
-      const adaptations = [];
-      // Непереносимость не равна аллергии и оценивается по своему словарю.
-      // Даже если прямого совпадения нет, неполная/непроверенная карточка
-      // не допускается для человека с ограничением.
+      const warnings = [];
       if (!ingredientNames.length) {
-        return { status: 'blocked', reason: 'missing_ingredient_list', adaptations: [] };
+        return { status: 'blocked', reason: 'missing_ingredient_list', warnings: [] };
       }
-      // При заявленной аллергии недостаточно отсутствия совпадения в кратком списке.
-      // Нужны подтверждённые рецепт, полный состав и аллергенная проверка.
-      if (allergies.length && (
-        dish.recipeStatus !== 'verified' ||
-        dish.ingredientDataStatus !== 'verified' ||
-        dish.allergenStatus !== 'verified'
-      )) {
-        return { status: 'blocked', reason: 'unverified_allergy_composition', adaptations: [] };
-      }
+
+      // Непереносимость остаётся строгим исключением: такой ингредиент нельзя
+      // просто оставить в блюде и убрать только из списка покупок.
       for (const intolerance of intolerances) {
         const linkedProductConflict = getLinkedProductRestrictionConflict(dish, intolerance, 'intolerance');
-        if (linkedProductConflict) {
-          return { status: 'blocked', ...linkedProductConflict, adaptations: [] };
-        }
+        if (linkedProductConflict) return { status: 'blocked', ...linkedProductConflict, warnings: [] };
         const blockedNames = intoleranceBlockedIngredients[intolerance];
         if (!Array.isArray(blockedNames) || !blockedNames.length) {
-          return { status: 'blocked', reason: 'unsupported_intolerance_type', adaptations: [] };
+          return { status: 'blocked', reason: 'unsupported_intolerance_type', warnings: [] };
         }
         const matches = ingredientNames.filter(name =>
           blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
         );
-        if (matches.length) return { status: 'blocked', reason: 'intolerance_ingredient_match', matchedIngredients: matches, adaptations: [] };
+        if (matches.length) return { status: 'blocked', reason: 'intolerance_ingredient_match', matchedIngredients: matches, warnings: [] };
         if (dish.ingredientDataStatus !== 'verified' || dish.recipeStatus !== 'verified') {
-          return { status: 'blocked', reason: 'unverified_intolerance_composition', adaptations: [] };
+          return { status: 'blocked', reason: 'unverified_intolerance_composition', warnings: [] };
         }
       }
+
+      // При аллергии известный ингредиент не скрываем и не заменяем автоматически:
+      // показываем его клиенту как требующий ручного исключения. Если аллерген
+      // не найден, но состав не подтверждён, блюдо не объявляется подходящим.
       for (const allergen of allergies) {
         const linkedProductConflict = getLinkedProductRestrictionConflict(dish, allergen, 'allergy');
-        if (linkedProductConflict) {
-          return { status: 'blocked', ...linkedProductConflict, adaptations: [] };
-        }
+        if (linkedProductConflict) return { status: 'blocked', ...linkedProductConflict, warnings: [] };
         const blockedNames = allergyBlockedIngredients[allergen];
         if (!Array.isArray(blockedNames) || !blockedNames.length) {
-          return { status: 'blocked', reason: 'unsupported_allergen_type', adaptations: [] };
+          return { status: 'blocked', reason: 'unsupported_allergen_type', warnings: [] };
         }
         const matches = ingredientNames.filter(name =>
           blockedNames.some(blocked => ingredientMatchesPreference(name, blocked))
@@ -11157,60 +11148,28 @@
         const tagged = (dish.allergens || []).includes(allergen) ||
           (dish.allergenCandidates || []).includes(allergen);
         if (matches.length) {
-          const rule = allergenAdaptationRules[dish.id]?.[allergen];
-          if (!rule || !matches.every(name =>
-            rule.removeIngredients.some(remove => ingredientMatchesPreference(name, remove))
-          )) return { status: 'blocked', reason: 'allergen_without_validated_substitution', adaptations: [] };
-          // Проверяем каждую добавляемую замену против всех выбранных аллергий,
-          // а не только против того аллергена, для которого создано правило.
-          const replacementNames = (rule.replacementIngredients || []).map(item => item[0]).filter(Boolean);
-          const replacementConflicts = replacementNames.some(name =>
-            allergies.some(selectedAllergen =>
-              (allergyBlockedIngredients[selectedAllergen] || []).some(blocked =>
-                ingredientMatchesPreference(name, blocked)
-              )
-            )
-          );
-          if (replacementConflicts) return { status: 'blocked', reason: 'replacement_conflicts_with_another_allergy', adaptations: [] };
-          adaptations.push({ allergen, matchedIngredients: matches, ...rule });
-        } else if (tagged || dish.allergenStatus !== 'verified') {
-          // Неизвестный состав нельзя объявлять подходящим только потому,
-          // что в коротком списке ингредиентов аллерген не встретился.
-          return { status: 'blocked', reason: 'unverified_composition', adaptations: [] };
+          warnings.push({ allergen, matchedIngredients: matches });
+        } else if (tagged || dish.recipeStatus !== 'verified' ||
+          dish.ingredientDataStatus !== 'verified' || dish.allergenStatus !== 'verified') {
+          return { status: 'blocked', reason: 'unverified_allergy_composition', warnings: [] };
         }
       }
-      return adaptations.length
-        ? { status: 'adaptable', adaptations }
-        : { status: 'clear', adaptations: [] };
+      return warnings.length
+        ? { status: 'requires_user_action', warnings }
+        : { status: 'clear', warnings: [] };
     }
 
     function adaptDishForPerson(dish, person) {
       const assessment = getDishAllergenAssessment(dish, person);
       if (assessment.status === 'blocked') return null;
       if (assessment.status === 'clear') return dish;
-      const ingredients = [...(dish.ingredients || [])];
-      assessment.adaptations.forEach(adaptation => {
-        for (let index = ingredients.length - 1; index >= 0; index--) {
-          const item = ingredients[index];
-          const name = Array.isArray(item) ? item[0] : item;
-          if (adaptation.removeIngredients.some(remove => ingredientMatchesPreference(name, remove))) {
-            ingredients.splice(index, 1);
-          }
-        }
-        adaptation.replacementIngredients.forEach(replacement => {
-          if (!ingredients.some(item => ingredientMatchesPreference(Array.isArray(item) ? item[0] : item, replacement[0]))) {
-            ingredients.push(replacement);
-          }
-        });
-      });
-      const adaptedDish = {
+      // Не меняем рецепт за пользователя. Сохраняем исходный ингредиент,
+      // показываем предупреждение, а список покупок исключает этот ингредиент.
+      return {
         ...dish,
-        ingredients,
-        allergenAdaptations: assessment.adaptations,
-        allergenAdaptationWarning: 'Это предварительная адаптация, а не подтверждение безопасности. Проверьте полный состав всех продуктов, маркировку «может содержать» и риск перекрёстного контакта.'
+        allergenWarnings: assessment.warnings,
+        allergenAdaptationWarning: 'Исключите отмеченный ингредиент из блюда самостоятельно до приготовления. Проверьте маркировку продукта и возможные следы/перекрёстный контакт. Это предупреждение не подтверждает безопасность блюда.'
       };
-      if (!validateAdaptedDishForPerson(adaptedDish, person)) return null;
-      return adaptedDish;
     }
 
     // Проверяет весь временно изменённый рецепт, а не только компонент замены.
@@ -11247,11 +11206,23 @@
     }
 
     function formatDishAllergenAdaptationNote(dish) {
-      if (!Array.isArray(dish?.allergenAdaptations) || !dish.allergenAdaptations.length) return '';
-      const notes = dish.allergenAdaptations.map(item => item.note).join(' ');
-      return '<div class="hint allergen-adaptation-note" role="note"><strong>Предложена замена аллергена.</strong> ' +
-        escapeHtml(notes) + ' <strong>Важно:</strong> ' +
-        escapeHtml(dish.allergenAdaptationWarning || 'Проверьте состав и возможные следы аллергенов.') +
+      const warnings = [...(dish?.allergenWarnings || [])];
+      // Для общего блюда предупреждение собирается по всем участникам семьи.
+      state.persons.forEach(person => {
+        const assessment = getDishAllergenAssessment(dish, person);
+        if (assessment.status === 'requires_user_action') {
+          assessment.warnings.forEach(warning => {
+            if (!warnings.some(item => item.allergen === warning.allergen &&
+              item.matchedIngredients.join('|') === warning.matchedIngredients.join('|'))) warnings.push(warning);
+          });
+        }
+      });
+      if (!warnings.length) return '';
+      const ingredients = [...new Set(warnings.flatMap(item => item.matchedIngredients))];
+      return '<div class="hint allergen-adaptation-note" role="alert"><strong>В составе есть аллерген:</strong> ' +
+        escapeHtml(ingredients.join(', ')) + '. Уберите этот ингредиент из блюда самостоятельно. ' +
+        '<strong>В список покупок он не попадёт.</strong> ' +
+        escapeHtml(dish?.allergenAdaptationWarning || 'Проверьте маркировку продукта и риск перекрёстного контакта. При аллергии даже малое количество может быть опасно; это блюдо нельзя считать безопасным до исключения аллергена и проверки остальных ингредиентов.') +
         '</div>';
     }
 
@@ -12060,6 +12031,9 @@
           (shoppingProductAliases[normalizedName] ? 'Яйца' : displayName);
         return { key: canonicalName, displayName: displayAliases };
       };
+      const familyAllergenIngredients = new Set(
+        state.persons.flatMap(person => getPersonAllergyBlockedIngredients(person))
+      );
       selectedDishes.forEach(dish => {
         if (!Array.isArray(dish.ingredients)) return;
         const baseServings = Number(dish.servings);
@@ -12069,6 +12043,10 @@
         dish.ingredients.forEach(item => {
           const name = Array.isArray(item) ? item[0] : item;
           if (!name || typeof name !== 'string') return;
+          // Не закупаем ингредиенты, совпадающие с аллергенами любого участника семьи.
+          if ([...familyAllergenIngredients].some(blocked =>
+            ingredientMatchesPreference(name, blocked) || ingredientMatchesPreference(blocked, name)
+          )) return;
           const normalized = normalizeShoppingProduct(name);
           if (!normalized.key) return;
           const quantity = Array.isArray(item) ? Number(item[1]) : NaN;
