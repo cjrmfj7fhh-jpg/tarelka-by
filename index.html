@@ -11238,6 +11238,15 @@
       return blocked;
     }
 
+    function isIngredientExcludedFromShoppingByFamilyAllergy(name) {
+      if (!name || typeof name !== 'string') return false;
+      return state.persons.some(person =>
+        [...getPersonAllergyBlockedIngredients(person)].some(blocked =>
+          ingredientMatchesPreference(name, blocked) || ingredientMatchesPreference(blocked, name)
+        )
+      );
+    }
+
     function isIngredientBlockedByAllergy(name, person = getActiveTastePerson()) {
       // Используем тот же словарь синонимов, что и фильтр рецептов:
       // нельзя добавить в любимые «миндальную муку», если выбрана аллергия на орехи.
@@ -12031,9 +12040,6 @@
           (shoppingProductAliases[normalizedName] ? 'Яйца' : displayName);
         return { key: canonicalName, displayName: displayAliases };
       };
-      const familyAllergenIngredients = new Set(
-        state.persons.flatMap(person => getPersonAllergyBlockedIngredients(person))
-      );
       selectedDishes.forEach(dish => {
         if (!Array.isArray(dish.ingredients)) return;
         const baseServings = Number(dish.servings);
@@ -12044,9 +12050,7 @@
           const name = Array.isArray(item) ? item[0] : item;
           if (!name || typeof name !== 'string') return;
           // Не закупаем ингредиенты, совпадающие с аллергенами любого участника семьи.
-          if ([...familyAllergenIngredients].some(blocked =>
-            ingredientMatchesPreference(name, blocked) || ingredientMatchesPreference(blocked, name)
-          )) return;
+          if (isIngredientExcludedFromShoppingByFamilyAllergy(name)) return;
           const normalized = normalizeShoppingProduct(name);
           if (!normalized.key) return;
           const quantity = Array.isArray(item) ? Number(item[1]) : NaN;
