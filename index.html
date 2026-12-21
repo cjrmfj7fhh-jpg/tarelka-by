@@ -11192,12 +11192,21 @@
           });
         } else if (tagged || dish.recipeStatus !== 'verified' ||
           dish.ingredientDataStatus !== 'verified' || dish.allergenStatus !== 'verified') {
-          return { status: 'blocked', reason: 'unverified_allergy_composition', warnings: [] };
+          // Неподтверждённые метаданные сами по себе не должны обнулять всё меню.
+          // Показываем отдельное предупреждение о неполной проверке состава;
+          // известные совпадения с аллергеном выше всё равно требуют ручного исключения.
+          warnings.push({
+            allergen,
+            matchedIngredients: [],
+            reviewRequired: true
+          });
         }
       }
-      return warnings.length
+      return warnings.some(item => item.matchedIngredients.length)
         ? { status: 'requires_user_action', warnings }
-        : { status: 'clear', warnings: [] };
+        : warnings.length
+          ? { status: 'requires_review', warnings }
+          : { status: 'clear', warnings: [] };
     }
 
     function adaptDishForPerson(dish, person) {
@@ -11208,7 +11217,9 @@
       // показываем предупреждение, а список покупок исключает этот ингредиент.
       return {
         ...dish,
-        allergenWarnings: assessment.warnings,
+        allergenWarnings: assessment.warnings.filter(item => item.matchedIngredients.length),
+        allergenReviewRequired: assessment.status === 'requires_review' ||
+          assessment.warnings.some(item => item.reviewRequired),
         allergenAdaptationWarning: 'Исключите отмеченный ингредиент из блюда самостоятельно до приготовления. Проверьте маркировку продукта и возможные следы/перекрёстный контакт. Это предупреждение не подтверждает безопасность блюда.'
       };
     }
@@ -11248,17 +11259,26 @@
 
     function formatDishAllergenAdaptationNote(dish) {
       const warnings = [...(dish?.allergenWarnings || [])];
+      let reviewRequired = Boolean(dish?.allergenReviewRequired);
       // Для общего блюда предупреждение собирается по всем участникам семьи.
       state.persons.forEach(person => {
         const assessment = getDishAllergenAssessment(dish, person);
+        if (assessment.status === 'requires_review') reviewRequired = true;
         if (assessment.status === 'requires_user_action') {
           assessment.warnings.forEach(warning => {
+            if (!warning.matchedIngredients.length) {
+              reviewRequired = true;
+              return;
+            }
             if (!warnings.some(item => item.allergen === warning.allergen &&
               item.matchedIngredients.join('|') === warning.matchedIngredients.join('|'))) warnings.push(warning);
           });
         }
       });
-      if (!warnings.length) return '';
+      if (!warnings.length && !reviewRequired) return '';
+      if (!warnings.length && reviewRequired) {
+        return '<div class="hint allergen-adaptation-note" role="note"><strong>Состав требует дополнительной проверки.</strong> Приложение пока не подтвердило полный состав и маркировку всех продуктов. Проверьте упаковки и возможные следы аллергенов самостоятельно. Это блюдо не считается подтверждённо безопасным.</div>';
+      }
       const ingredients = [...new Set(warnings.flatMap(item => item.matchedIngredients))];
       const knownShares = warnings.map(item => item.approximateSharePercent).filter(value => Number.isFinite(value));
       const shareNote = knownShares.length
