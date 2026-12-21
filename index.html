@@ -762,7 +762,7 @@
 
   <div class="step" id="step8">
     <h1>Детали готовки</h1>
-    <p class="subtitle">Учтём ограничения и кухонную технику. Важно: пока рецепты демонстрационные, поэтому проверка аллергенов не заменяет чтение состава продуктов.</p>
+    <p class="subtitle">Учтём пищевые непереносимости, ограничения и кухонную технику. Состав готовых продуктов и маркировку упаковки всегда проверяй отдельно.</p>
     <div class="section-title">🍳 Какая техника есть на кухне?</div>
     <p class="hint" style="margin:0 0 10px;">Отметь технику, которая у тебя есть. Рецепт попадёт в меню, только если хотя бы один его способ приготовления совпадает с выбранным тобой способом и для него хватает нужных приборов. Рецепты без заполненной связки пока не предлагаются.</p>
     <div id="equipmentContainer"></div>
@@ -10644,7 +10644,7 @@
 
         const note = document.createElement('p');
         note.className = 'product-picker-note';
-        note.textContent = 'Состав и возможные следы аллергенов нужно сверять по актуальной упаковке. Введённые данные пока не проверены.';
+        note.textContent = 'Состав и возможные следы нежелательных ингредиентов нужно сверять по актуальной упаковке. Введённые данные пока не проверены.';
         card.appendChild(note);
         container.appendChild(card);
       });
@@ -11554,8 +11554,8 @@
                     dayHtml += renderLunchDish(shared, 'Второе' + batchLabel);
                   }
                 } else {
-                  // Если общее второе не подходит всем (например, из-за аллергии),
-                  // подбираем персональные блюда и применяем только явные адаптации.
+                  // Если общее второе не подходит всем из-за предпочтений или ограничений,
+                  // подбираем отдельные блюда только для участников домашнего обеда.
                   lunchPeople.forEach(person => {
                     const personalPool = getDishesForPerson(compatible, person).filter(dish => !dish.familyComposition);
                     const personalCandidates = rankDishesForPerson(getMealCandidates(personalPool, 'lunch'), person);
@@ -11634,17 +11634,13 @@
             if (meal.group === 'Общий') {
               const mealCandidatePool = getMealCandidates(compatible, meal.type);
               const candidates = rankDishesForFamily(mealCandidatePool.filter(dish => mealPeople.every(person => isDishCompatibleWithPerson(dish, person) && !dishContainsDislikedIngredient(dish, person))));
-              const hasCrossPersonPreferenceConflict = mealCandidatePool.some(dish =>
-                mealPeople.some(person => dishContainsDislikedIngredient(dish, person)) &&
-                mealPeople.some(person => getDishPreferenceMatches(dish, person.likedIngredients || []).length > 0)
-              );
               const renderSharedUnavailable = () => {
                 // Общий режим не меняет формат автоматически.
                 // Если общего совместимого блюда нет, показываем один пустой общий слот.
                 dayCaloriesComplete = false;
                 dayHtml += renderMealCard(null);
               };
-              if (!candidates.length || hasCrossPersonPreferenceConflict) {
+              if (!candidates.length) {
                 renderSharedUnavailable();
               } else {
                 const varietyGroup = meal.type === 'breakfast' ? 'breakfast' : 'main';
@@ -11693,7 +11689,7 @@
           ? '<p class="hint" style="margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#FFF1E7;">Суп не удалось включить: среди рецептов, подходящих всем участникам и настройкам кухни, сейчас нет доступного варианта. Это не означает, что супы отключены; нужно расширить проверенные способы приготовления или совместимый набор рецептов.</p>'
           : '';
         const preferenceNote = (getAllFamilyLikedIngredients().length || getAllFamilyDislikedIngredients().length)
-          ? '<p class="hint" style="margin:0 0 14px;">Любимые продукты повышают приоритет блюд, а нелюбимые исключают блюдо из рекомендаций соответствующего человека. Известный аллерген отмечается в карточке, его доля учитывается при ранжировании, а ингредиент исключается из списка покупок. Неизвестный состав и непереносимости по-прежнему блокируют рекомендацию.</p>'
+          ? '<p class="hint" style="margin:0 0 14px;">Любимые продукты повышают приоритет блюд, а исключённые продукты убирают блюда с такими ингредиентами из меню соответствующего человека. В общем меню учитываются предпочтения всех участников; в индивидуальном — только выбранного человека.</p>'
           : '';
         const calorieStatusNote = hasAnyDailyTarget
           ? '<p class="hint" style="margin:0 0 14px;">Суточный ориентир показан исключительно как справочная информация. Вы сами определяете размер своей порции и решаете, подходит ли вам предложенное блюдо.</p>'
