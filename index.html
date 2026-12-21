@@ -11512,16 +11512,26 @@
       return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
     }
 
-    // Доля суточной цели, выделяемая на основные приёмы пищи.
-    // Оставшиеся 10% не распределяем автоматически: это запас на перекусы и индивидуальный режим.
+    // Распределяем 100% суточного ориентира между приёмами пищи,
+    // которые действительно выбраны для конкретного участника.
+    // Базовые пропорции: завтрак 25%, обед 35%, ужин 40%.
     function getMealCalorieBudget(person, mealType, course = 'main', hasSoup = false) {
       const dailyTarget = getPersonDailyCalorieTarget(person);
-      if (!dailyTarget) return null;
-      const shares = { breakfast: 0.25, lunch: 0.35, dinner: 0.30 };
+      if (!dailyTarget || !person) return null;
+      const baseShares = { breakfast: 0.25, lunch: 0.35, dinner: 0.40 };
+      const selected = {
+        breakfast: person.breakfastMode !== 'skip',
+        lunch: person.lunchMode !== 'away',
+        dinner: (state.meals || []).some(id => String(id).endsWith('-dinner'))
+      };
+      const selectedTotal = Object.keys(baseShares).reduce((sum, type) =>
+        sum + (selected[type] ? baseShares[type] : 0), 0);
+      if (!selected[mealType] || selectedTotal <= 0) return 0;
+      const mealShare = baseShares[mealType] / selectedTotal;
       if (mealType === 'lunch' && hasSoup) {
-        return Math.round(dailyTarget * shares.lunch * (course === 'soup' ? 0.30 : 0.70));
+        return Math.round(dailyTarget * mealShare * (course === 'soup' ? 0.30 : 0.70));
       }
-      return Math.round(dailyTarget * (shares[mealType] || 0));
+      return Math.round(dailyTarget * mealShare);
     }
 
     // Не меняем состав рецепта: адаптируем только размер порции.
