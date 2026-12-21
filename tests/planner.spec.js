@@ -268,7 +268,7 @@ test('soup recipes preserve dry rice and canned bean purchasing states', async (
 
   expect(result.mushroomServings).toBe(5);
   expect(result.mushroomSource).toBe('https://calorizator.ru/recipes/15046');
-  expect(result.turkeyRice).toEqual(['Рис белый сухой', 50, 'г']);
+  expect(result.turkeyRice).toEqual(['Рис сухой', 50, 'г']);
   expect(result.turkeyMethodMentionsParboil).toBe(true);
   expect(result.minestroneBeans).toEqual(['Фасоль белая консервированная', 200, 'г']);
   expect(result.minestroneMethodMentionsRinse).toBe(true);
