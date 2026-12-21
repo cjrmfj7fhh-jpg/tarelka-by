@@ -10636,12 +10636,42 @@
       return aliases.some(matchesAlias);
     }
 
+    // Известные компоненты связанных фасованных продуктов учитываем в тех же
+    // пользовательских исключениях, что и обычные ингредиенты. Это не отдельный
+    // аллергологический блок: неизвестный состав не угадываем, этикетку проверяет пользователь.
+    const linkedProductPreferenceLabels = {
+      tree_nuts: 'Орехи',
+      peanuts: 'Арахис',
+      fish: 'Рыба',
+      crustaceans: 'Морепродукты',
+      molluscs: 'Моллюски',
+      milk: 'Молоко и молочные продукты',
+      gluten_cereals: 'Глютен',
+      soy: 'Соя',
+      celery: 'Сельдерей',
+      mustard: 'Горчица',
+      sulphites: 'Сульфиты',
+      sulfites: 'Сульфиты',
+      lupin: 'Люпин',
+      eggs: 'Яйца',
+      sesame: 'Кунжут'
+    };
+
     function getDishPreferenceMatches(dish, preferences) {
       const ingredientNames = Array.isArray(dish.ingredients)
         ? dish.ingredients.map(item => Array.isArray(item) ? item[0] : item).filter(Boolean)
         : [];
+      const linkedProductLabels = ingredientNames.flatMap(name => {
+        const product = getIngredientProductIdentity(dish.id, name);
+        const evidence = product?.allergenEvidence;
+        if (!evidence) return [];
+        return [...(evidence.contains || []), ...(evidence.mayContain || [])]
+          .map(code => linkedProductPreferenceLabels[code])
+          .filter(Boolean);
+      });
       return preferences.filter(preference =>
-        ingredientNames.some(name => ingredientMatchesPreference(name, preference))
+        ingredientNames.some(name => ingredientMatchesPreference(name, preference)) ||
+        linkedProductLabels.some(label => ingredientMatchesPreference(label, preference))
       );
     }
 
