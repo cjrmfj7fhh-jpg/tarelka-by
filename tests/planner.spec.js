@@ -87,6 +87,7 @@ test('allergy-like exclusions use the ordinary disliked ingredient preference fl
     return {
       almondMatches: ingredientMatchesPreference('Миндальная мука', 'Орехи'),
       walnutMatches: ingredientMatchesPreference('Грецкие орехи', 'Орехи'),
+      dryRiceMatches: ingredientMatchesPreference('Рис белый сухой', 'Рис'),
       sesameDoesNotMatch: !ingredientMatchesPreference('Кунжут', 'Орехи'),
       filteredDishNames: getDishesForPerson([nutDish, plainDish], person).map(dish => dish.ingredients[0][0]),
       allergySectionRemoved: !document.body.innerText.includes('Аллергены') &&
@@ -97,6 +98,7 @@ test('allergy-like exclusions use the ordinary disliked ingredient preference fl
 
   expect(result.almondMatches).toBe(true);
   expect(result.walnutMatches).toBe(true);
+  expect(result.dryRiceMatches).toBe(true);
   expect(result.sesameDoesNotMatch).toBe(true);
   expect(result.filteredDishNames).toEqual(['Рис']);
   expect(result.allergySectionRemoved).toBe(true);
