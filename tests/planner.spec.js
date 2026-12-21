@@ -117,3 +117,19 @@ test('shopping exclusion follows every family member allergy', async ({ page }) 
   });
   expect(result).toEqual({ allergenExcluded: true, unrelatedIngredientIncluded: true });
 });
+
+
+test('lower known allergen share is prioritized over higher share', async ({ page }) => {
+  await page.goto('/');
+  const scores = await page.evaluate(() => {
+    const person = { allergies: ['peanuts'], intolerances: [], dislikedIngredients: [], dietType: '' };
+    const makeDish = amount => ({
+      ingredients: [['Арахис', amount, 'г'], ['Рис', 100 - amount, 'г']],
+      recipeStatus: 'needs_review',
+      ingredientDataStatus: 'candidate_needs_review',
+      allergenStatus: 'needs_review'
+    });
+    return [getDishAllergenShareScore(makeDish(5), [person]), getDishAllergenShareScore(makeDish(30), [person])];
+  });
+  expect(scores[0]).toBeLessThan(scores[1]);
+});
