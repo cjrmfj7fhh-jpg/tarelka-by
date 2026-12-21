@@ -41,6 +41,27 @@ async function generateFamilyMenu(page, { sharedDinner = false } = {}) {
   await expect(page.locator('#step11')).toBeVisible({ timeout: 8_000 });
 }
 
+test('recipe catalogue keeps merged alias and normalized turkey stew timing', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(() => {
+    const meatballSoup = allDishes.find(dish => dish.id === 38);
+    const turkeyStew = allDishes.find(dish => dish.id === 114);
+    return {
+      catalogueCount: allDishes.length,
+      duplicate108Removed: !allDishes.some(dish => dish.id === 108),
+      mergedTitlePreserved: meatballSoup?.searchAliases?.includes('Суп с куриными фрикадельками и овощами') ?? false,
+      turkeyStewTotalMinutes: turkeyStew?.timeMinutes,
+      turkeyStewActiveMinutes: turkeyStew?.activeTimeMinutes
+    };
+  });
+
+  expect(result.catalogueCount).toBe(125);
+  expect(result.duplicate108Removed).toBe(true);
+  expect(result.mergedTitlePreserved).toBe(true);
+  expect(result.turkeyStewTotalMinutes).toBe(60);
+  expect(result.turkeyStewActiveMinutes).toBe(15);
+});
+
 test('wizard generates a menu and opens the shopping list', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
